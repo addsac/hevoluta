@@ -174,11 +174,15 @@ export type ShopifyCreateCartOperation = {
   data: { cartCreate: { cart: ShopifyCart } };
 };
 
+type CartMutationPayload = {
+  cart: ShopifyCart | null;
+  userErrors: { code: string; field: string[] | null }[];
+  warnings: { code: string; target: string }[];
+};
+
 export type ShopifyAddToCartOperation = {
   data: {
-    cartLinesAdd: {
-      cart: ShopifyCart;
-    };
+    cartLinesAdd: CartMutationPayload;
   };
   variables: {
     cartId: string;
@@ -203,9 +207,7 @@ export type ShopifyRemoveFromCartOperation = {
 
 export type ShopifyUpdateCartOperation = {
   data: {
-    cartLinesUpdate: {
-      cart: ShopifyCart;
-    };
+    cartLinesUpdate: CartMutationPayload;
   };
   variables: {
     cartId: string;

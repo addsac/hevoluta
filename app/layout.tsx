@@ -1,3 +1,4 @@
+import { RoutineCartProvider } from 'components/cart/routine-context';
 import Footer from 'components/layout/footer';
 import Navbar from 'components/layout/navbar';
 import ChatScript from 'components/ui/chat/chat-script';
@@ -119,11 +120,13 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       </Suspense>
       
       <body>
-        <Navbar customer={customer} announcements={announcements} />
-        
-        <Suspense fallback={null}>
-          <main>{children}</main>
-        </Suspense>
+        <RoutineCartProvider>
+          <Navbar customer={customer} announcements={announcements} />
+
+          <Suspense fallback={null}>
+            <main>{children}</main>
+          </Suspense>
+        </RoutineCartProvider>
 
         <LastLink register={register} login={login} />
         

@@ -307,6 +307,20 @@ export async function createCart(): Promise<Cart> {
   return reshapeCart(res.body.data.cartCreate.cart);
 }
 
+// Stock can change between the catalog lookup and the Shopify write. On a
+// warning or a rejected batch, read back the cart instead of replaying the write.
+async function confirmedCart(
+  cartId: string,
+  payload: ShopifyAddToCartOperation['data']['cartLinesAdd']
+): Promise<Cart> {
+  if (payload.userErrors.length || payload.warnings.length || !payload.cart) {
+    const current = await getCart(cartId);
+    if (current) return current;
+    throw new Error('Cart unavailable after Shopify mutation');
+  }
+  return reshapeCart(payload.cart);
+}
+
 export async function addToCart(
   cartId: string,
   lines: { merchandiseId: string; quantity: number }[]
@@ -319,7 +333,7 @@ export async function addToCart(
     },
     cache: 'no-store'
   });
-  return reshapeCart(res.body.data.cartLinesAdd.cart);
+  return confirmedCart(cartId, res.body.data.cartLinesAdd);
 }
 
 export async function removeFromCart(cartId: string, lineIds: string[]): Promise<Cart> {
@@ -348,7 +362,7 @@ export async function updateCart(
     cache: 'no-store'
   });
 
-  return reshapeCart(res.body.data.cartLinesUpdate.cart);
+  return confirmedCart(cartId, res.body.data.cartLinesUpdate);
 }
 
 export async function getCart(cartId: string): Promise<Cart | undefined> {

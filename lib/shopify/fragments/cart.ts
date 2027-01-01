@@ -18,7 +18,7 @@ const cartFragment = /* GraphQL */ `
         currencyCode
       }
     }
-    lines(first: 100) {
+    lines(first: 250) {
       edges {
         node {
           id

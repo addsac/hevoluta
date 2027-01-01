@@ -1,0 +1,193 @@
+// Terminal 1: node tests/fixtures/shopify.cjs
+// Terminal 2: SHOPIFY_STORE_DOMAIN=fixture.invalid SHOPIFY_STOREFRONT_ACCESS_TOKEN=fixture \
+//   NODE_OPTIONS=--require=./tests/fixtures/shopify.cjs NEXT_TELEMETRY_DISABLED=1 npm run dev
+// Set SHOPIFY_FIXTURE_PORT in both terminals to change the loopback port.
+const http = require('node:http');
+const { randomUUID } = require('node:crypto');
+const port = Number(process.env.SHOPIFY_FIXTURE_PORT || 4899);
+const origin = `http://127.0.0.1:${port}`;
+
+// Keep state in a separate process so Next workers and hot reloads see the same carts.
+function installFetch() {
+  const domain = process.env.SHOPIFY_STORE_DOMAIN?.replace(/^https:\/\//, '');
+  if (!domain?.endsWith('.invalid') && domain !== 'fixture.myshopify.com') {
+    throw new Error('Set SHOPIFY_STORE_DOMAIN=fixture.invalid for local tests');
+  }
+  const original = globalThis.fetch;
+  globalThis.fetch = async (input, init) => {
+    const url = new URL(input.url ?? input);
+    if (url.hostname === domain && url.pathname.endsWith('/graphql.json')) {
+      const body = init?.body ?? (await input.text());
+      return original(`${origin}/graphql`, { method: 'POST', body, redirect: 'error' });
+    }
+    if (url.hostname === 'api-cdn.yotpo.com') {
+      return Response.json({ response: { reviews: [], bottomline: { total_review: 0 } } });
+    }
+    if (['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)) return original(input, init);
+    throw new Error(`External fetch disabled in local tests: ${url.hostname}`);
+  };
+}
+
+const money = (amount) => ({ amount: amount.toFixed(2), currencyCode: 'EUR' });
+const connection = (nodes = []) => ({ edges: nodes.map((node) => ({ node })) });
+const variantId = (id) => `gid://shopify/ProductVariant/${id}`;
+const lineId = (id) => `gid://shopify/CartLine/${id}`;
+const catalog = new Map();
+for (const [id, title, euros, stock] of [
+  ['51183821947219', 'Reset Eyes', 7, 91],
+  ['56066683994451', 'Lift Up Mask', 17, 20],
+  ['333', 'Crema viso', 30, 50],
+  ['444', 'Siero esaurito', 40, 0],
+  ['555', 'Gel detergente', 50, 3]
+]) {
+  const price = money(euros);
+  const variant = {
+    __typename: 'ProductVariant',
+    id: variantId(id),
+    title: 'Default Title',
+    price,
+    compareAtPrice: null,
+    selectedOptions: [{ name: 'Title', value: 'Default Title' }],
+    availableForSale: stock > 0,
+    currentlyNotInStock: false,
+    quantityAvailable: stock,
+    quantityRule: { minimum: 1, maximum: null, increment: 1 }
+  };
+  const product = {
+    id: `gid://shopify/Product/${id}`,
+    title,
+    handle: title.toLowerCase().replaceAll(' ', '-'),
+    availableForSale: stock > 0,
+    description: title,
+    descriptionHtml: title,
+    seo: { title, description: title },
+    priceRange: { minVariantPrice: price, maxVariantPrice: price },
+    tags: [],
+    options: [{ name: 'Title', values: ['Default Title'] }],
+    collections: connection(),
+    images: connection(),
+    variants: connection([variant]),
+    metafields: [],
+    updatedAt: '2025-01-01T00:00:00Z'
+  };
+  catalog.set(id, { ...variant, product });
+}
+
+const carts = new Map([['seeded', { 51183821947219: 2, 333: 1 }]]);
+
+function getCart(id) {
+  if (!carts.has(id)) return null;
+  let totalQuantity = 0;
+  let subtotal = 0;
+  const lines = Object.entries(carts.get(id)).map(([key, quantity]) => {
+    const merchandise = catalog.get(key);
+    const amount = Number(merchandise.price.amount) * quantity;
+    totalQuantity += quantity;
+    subtotal += amount;
+    return { id: lineId(key), quantity, merchandise, cost: { totalAmount: money(amount) } };
+  });
+  return {
+    id,
+    lines: { ...connection(lines), pageInfo: { hasNextPage: false } },
+    totalQuantity,
+    cost: {
+      subtotalAmount: money(subtotal),
+      totalAmount: money(subtotal),
+      totalTaxAmount: money(0)
+    },
+    checkoutUrl: `${origin}/checkout`
+  };
+}
+
+function mutate(field, { cartId, lines = [], lineIds = [] }) {
+  const items = carts.get(cartId);
+  if (!items) throw new Error('Unknown cart');
+  const warnings = [];
+  for (const id of lineIds) delete items[id.split('/').pop()];
+  for (const line of lines) {
+    const key = (line.merchandiseId ?? line.id).split('/').pop();
+    const stock = catalog.get(key).quantityAvailable;
+    const before = field === 'cartLinesAdd' ? items[key] || 0 : 0;
+    const requested = before + line.quantity;
+    if (requested > stock) {
+      warnings.push({
+        code: 'MERCHANDISE_NOT_ENOUGH_STOCK',
+        target: lineId(key),
+        message: 'Stock'
+      });
+    }
+    const quantity = Math.min(requested, stock);
+    if (quantity > 0) items[key] = quantity;
+    else delete items[key];
+  }
+  return { [field]: { cart: getCart(cartId), userErrors: [], warnings } };
+}
+
+function graphql({ query, variables = {} }) {
+  const operation = query.match(/\b(?:query|mutation)\s+(\w+)/)?.[1];
+  const products = [...catalog.values()].map(({ product }) => product);
+  switch (operation) {
+    case 'getMetaobjects':
+      return { metaobjects: connection() };
+    case 'getCollections':
+      return { collections: connection() };
+    case 'getPages':
+      return { pages: connection() };
+    case 'getArticles':
+      return { articles: { ...connection(), pageInfo: {} } };
+    case 'getProducts':
+      return { products: connection(products) };
+    case 'getProduct':
+      return { product: products.find((p) => p.handle === variables.handle) ?? null };
+    case 'getProductRecommendations':
+      return { productRecommendations: [] };
+    case 'RoutineVariants':
+      return {
+        nodes: variables.ids.map((id) => [...catalog.values()].find((v) => v.id === id) ?? null)
+      };
+    case 'getCart':
+      return { cart: getCart(variables.cartId) };
+    case 'createCart': {
+      const cartId = `gid://shopify/Cart/${randomUUID()}?key=fixture`;
+      carts.set(cartId, {});
+      return mutate('cartCreate', { cartId, lines: variables.lineItems });
+    }
+    case 'addToCart':
+      return mutate('cartLinesAdd', variables);
+    case 'editCartItems':
+      return mutate('cartLinesUpdate', variables);
+    case 'removeFromCart':
+      return mutate('cartLinesRemove', variables);
+    default:
+      throw new Error(`Unsupported fixture operation: ${operation}`);
+  }
+}
+
+async function handle(req, res) {
+  res.setHeader('content-type', 'application/json');
+  try {
+    if (req.url === '/carts') return res.end(JSON.stringify(Object.fromEntries(carts)));
+    if (req.url === '/checkout') return res.end(JSON.stringify({ checkout: 'fixture' }));
+    let raw = '';
+    for await (const chunk of req) raw += chunk;
+    if (req.method === 'POST' && req.url === '/seed') {
+      const { cartId, items } = JSON.parse(raw);
+      carts.set(cartId, items);
+      return res.end(JSON.stringify({ cartId, items }));
+    }
+    if (req.method === 'POST' && req.url === '/graphql') {
+      return res.end(JSON.stringify({ data: graphql(JSON.parse(raw)) }));
+    }
+    res.writeHead(404).end();
+  } catch (error) {
+    res.writeHead(400).end(JSON.stringify({ errors: [{ message: error.message }] }));
+  }
+}
+
+if (require.main === module) {
+  http
+    .createServer(handle)
+    .listen(port, '127.0.0.1', () => console.log(`Shopify fixture on ${origin}`));
+} else {
+  installFetch();
+}
