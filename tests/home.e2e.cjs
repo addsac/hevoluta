@@ -35,8 +35,23 @@ test('home routines, quick shop and slides work without page navigation', async 
   const firstTitle = await hero.getByRole('heading').innerText();
   const cream = hero.getByRole('link', { name: 'Scopri Crema Viso Protettiva' });
   assert.equal(await cream.getAttribute('href'), '/products/hevoluta-viso');
+  const checkHeroPhoto = async (filename) => {
+    const photo = hero.getByRole('img');
+    await photo.waitFor({ state: 'visible' });
+    const src = await photo.evaluate(async (image) => {
+      await image.decode();
+      return new URL(image.currentSrc).pathname;
+    });
+    assert.equal(src, '/img/home/' + filename);
+  };
   await button('Principio successivo').click();
   assert.match(await hero.getByRole('heading').innerText(), /scienza/);
+  await checkHeroPhoto('laboratorio.webp');
+  await button('Principio successivo').click();
+  assert.match(await hero.getByRole('heading').innerText(), /mentre cambio/);
+  await checkHeroPhoto('cura-quotidiana.webp');
+  await button('Principio precedente').click();
+  await checkHeroPhoto('laboratorio.webp');
   await button('Principio precedente').click();
   assert.equal(await hero.getByRole('heading').innerText(), firstTitle);
   assert.equal(await cards.count(), 4);

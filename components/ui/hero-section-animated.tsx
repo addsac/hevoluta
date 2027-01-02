@@ -23,7 +23,7 @@ const stories = [
     title: 'Mi affido alla scienza.',
     accent: 'Pretendo chiarezza.',
     text: 'Per ogni attivo studiamo le prove disponibili e ti spieghiamo quale funzione ha nella formula.',
-    image: '/img/about/about-2.jpg',
+    image: '/img/home/laboratorio.webp',
     alt: 'Strumenti in vetro per la preparazione delle formule in laboratorio',
     link: '/about',
     action: 'Il nostro metodo'
@@ -33,7 +33,7 @@ const stories = [
     title: 'Mi amo anche',
     accent: 'mentre cambio.',
     text: 'La pelle ha esigenze diverse nel corso della vita. Se hai dubbi su come prendertene cura, parliamone insieme.',
-    image: '/img/background/background-2.jpg',
+    image: '/img/home/cura-quotidiana.webp',
     alt: 'Una donna con un flacone di cosmetico Hevoluta accanto al viso',
     link: '/chat',
     action: 'Chatta con noi'
@@ -105,20 +105,23 @@ export default function HeroSectionAnimated() {
           </Link>
         </div>
       </div>
-      <div key={story.image} className={styles.scene}>
-        <div className={index === 0 ? styles.texture : styles.photo}>
-          <Image
-            src={story.image}
-            alt={story.alt}
-            fill
-            sizes="(min-width: 768px) 57vw, 100vw"
-            priority={index === 0}
-            unoptimized={index === 0}
-            className="object-cover"
-          />
+      {stories.map(({ image, alt }, slide) => (
+        <div key={image} className={styles.scene} hidden={slide !== index}>
+          <div className={slide === 0 ? styles.texture : styles.photo}>
+            <Image
+              src={image}
+              alt={alt}
+              fill
+              priority={slide === 0}
+              loading="eager"
+              fetchPriority={slide === index ? 'high' : 'low'}
+              unoptimized
+              className="object-cover"
+            />
+          </div>
+          {slide === 0 && <FeaturedProducts />}
         </div>
-        {index === 0 && <FeaturedProducts />}
-      </div>
+      ))}
       <div className={styles.controls}>
         <button
           type="button"

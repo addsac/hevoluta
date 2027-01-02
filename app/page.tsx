@@ -66,7 +66,8 @@ export default function HomePage() {
           <div className="mt-9 border-t border-ink/[0.15] pt-5">
             <Link href="/about" className="inline-flex items-center gap-4 hover:text-ocean">
               <Image
-                src="/img/blog/author.jpg"
+                src="/img/home/moira-bonaldo.webp"
+                unoptimized
                 width={64}
                 height={84}
                 alt=""
