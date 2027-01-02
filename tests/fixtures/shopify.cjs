@@ -33,12 +33,19 @@ const connection = (nodes = []) => ({ edges: nodes.map((node) => ({ node })) });
 const variantId = (id) => `gid://shopify/ProductVariant/${id}`;
 const lineId = (id) => `gid://shopify/CartLine/${id}`;
 const catalog = new Map();
+const products = [];
 for (const [id, title, euros, stock] of [
   ['51183821947219', 'Reset Eyes', 7, 91],
   ['56066683994451', 'Lift Up Mask', 17, 20],
   ['333', 'Crema viso', 30, 50],
   ['444', 'Siero esaurito', 40, 0],
-  ['555', 'Gel detergente', 50, 3]
+  ['555', 'Gel detergente', 50, 3],
+  ['601', 'Mousse detergente viso', 25, 30],
+  ['602', 'Hevolutamina C', 45, 10],
+  ['603', 'Hevoluronic Peptide', 55, 10],
+  ['604', 'Hevoluta viso', 60, 10],
+  ['605', 'Olio viso struccante', 28, 10],
+  ['606', 'Hevoluta viso notte radioso risveglio', 68, 10]
 ]) {
   const price = money(euros);
   const variant = {
@@ -53,6 +60,24 @@ for (const [id, title, euros, stock] of [
     quantityAvailable: stock,
     quantityRule: { minimum: 1, maximum: null, increment: 1 }
   };
+  const variants = [variant];
+  if (id === '333') {
+    variant.title = '30 ml';
+    variant.selectedOptions = [{ name: 'Size', value: variant.title }];
+    variants.push({
+      ...variant,
+      id: variantId('334'),
+      title: '50 ml',
+      selectedOptions: [{ name: 'Size', value: '50 ml' }],
+      price: money(42)
+    });
+  }
+  const images = [0, 1, 2].map((index) => ({
+    url: `/img/about/flower-${((products.length + index) % 3) + 1}.png`,
+    width: 500,
+    height: 500,
+    altText: `${title} – foto ${index + 1}`
+  }));
   const product = {
     id: `gid://shopify/Product/${id}`,
     title,
@@ -61,17 +86,33 @@ for (const [id, title, euros, stock] of [
     description: title,
     descriptionHtml: title,
     seo: { title, description: title },
-    priceRange: { minVariantPrice: price, maxVariantPrice: price },
+    priceRange: { minVariantPrice: price, maxVariantPrice: variants.at(-1).price },
     tags: [],
-    options: [{ name: 'Title', values: ['Default Title'] }],
+    options: [
+      { id: '1', name: variant.selectedOptions[0].name, values: variants.map((v) => v.title) }
+    ],
     collections: connection(),
-    images: connection(),
-    variants: connection([variant]),
+    featuredImage: images[0],
+    images: connection(images),
+    variants: connection(variants),
     metafields: [],
     updatedAt: '2025-01-01T00:00:00Z'
   };
-  catalog.set(id, { ...variant, product });
+  products.push(product);
+  for (const item of variants) catalog.set(item.id.split('/').pop(), { ...item, product });
 }
+
+const productCards = products.map(({ description, seo, metafields, ...card }) => card);
+const articles = ['Ascoltare la pelle', 'La routine del mattino', 'Il gesto della sera'].map(
+  (title, index) => ({
+    id: `gid://shopify/Article/${index + 1}`,
+    title,
+    handle: title.toLowerCase().replaceAll(' ', '-'),
+    tags: ['Skincare'],
+    image: { url: `/img/about/about-${index + 1}.jpg`, altText: title, width: 900, height: 600 },
+    publishedAt: `2025-01-0${3 - index}T00:00:00Z`
+  })
+);
 
 const carts = new Map([['seeded', { 51183821947219: 2, 333: 1 }]]);
 
@@ -125,7 +166,6 @@ function mutate(field, { cartId, lines = [], lineIds = [] }) {
 
 function graphql({ query, variables = {} }) {
   const operation = query.match(/\b(?:query|mutation)\s+(\w+)/)?.[1];
-  const products = [...catalog.values()].map(({ product }) => product);
   switch (operation) {
     case 'getMetaobjects':
       return { metaobjects: connection() };
@@ -134,13 +174,40 @@ function graphql({ query, variables = {} }) {
     case 'getPages':
       return { pages: connection() };
     case 'getArticles':
-      return { articles: { ...connection(), pageInfo: {} } };
+      return { articles: { ...connection(articles.slice(0, variables.first)), pageInfo: {} } };
+    case 'GetArticle': {
+      const article = articles.find((item) => item.id === variables.id);
+      if (!article) return { node: null };
+      return {
+        node: {
+          ...article,
+          authorV2: { name: 'Redazione' },
+          excerpt: `Introduzione a ${article.title}`,
+          content: `Testo di ${article.title}`,
+          contentHtml: `<p>Testo di ${article.title}</p>`
+        }
+      };
+    }
+    case 'getFooterProducts':
+      return {
+        products: connection(
+          products.slice(0, 6).map(({ handle, title, tags }) => ({ handle, title, tags }))
+        )
+      };
     case 'getProducts':
-      return { products: connection(products) };
+      return { products: connection(productCards.slice(0, variables.first)) };
+    case 'getHomeProducts': {
+      const { query, ...handles } = variables;
+      const result = { bestSellers: connection(productCards.slice(0, 8)) };
+      for (const [alias, handle] of Object.entries(handles)) {
+        result[alias] = productCards.find((product) => product.handle === handle) ?? null;
+      }
+      return result;
+    }
     case 'getProduct':
       return { product: products.find((p) => p.handle === variables.handle) ?? null };
     case 'getProductRecommendations':
-      return { productRecommendations: [] };
+      return { productRecommendations: productCards.filter((p) => p.id !== variables.productId) };
     case 'RoutineVariants':
       return {
         nodes: variables.ids.map((id) => [...catalog.values()].find((v) => v.id === id) ?? null)

@@ -21,11 +21,11 @@ export async function generateMetadata({
 
   if (!article) return ErrorPage();
 
-  const { title, exerp, image, authorV2, publishedAt, tags } = article;
+  const { title, excerpt, image, authorV2, publishedAt, tags } = article;
 
   return {
     title: `Hevoluta – ${title}`,
-    description: exerp,
+    description: excerpt,
     openGraph: {
       type: 'article',
       publishedTime: String(publishedAt),
@@ -71,7 +71,7 @@ export default async function ArticlePage({ params }: { params: { handle: string
     datePublished: article.publishedAt,
     dateCreated: article.publishedAt,
     dateModified: article.publishedAt,
-    description: article.exerp,
+    description: article.excerpt,
     mainEntityOfPage: {
       '@type': 'WebPage',
       '@id': 'https://hevoluta.com/blog/' + params.handle[0] + params.handle[1]
@@ -144,7 +144,7 @@ export default async function ArticlePage({ params }: { params: { handle: string
 
           <div
             className="blog-content-wrapper"
-            dangerouslySetInnerHTML={{ __html: article.contentHtml as any }}
+            dangerouslySetInnerHTML={{ __html: article.contentHtml }}
           />
 
           <Link href="/blog">

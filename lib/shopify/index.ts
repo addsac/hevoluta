@@ -1,9 +1,15 @@
-import { HIDDEN_PRODUCT_TAG, SHOPIFY_GRAPHQL_API_ENDPOINT, TAGS } from 'lib/constants';
+import {
+  HIDDEN_PRODUCT_TAG,
+  HOME_PRODUCT_HANDLES,
+  SHOPIFY_GRAPHQL_API_ENDPOINT,
+  TAGS
+} from 'lib/constants';
 import { isShopifyError } from 'lib/type-guards';
 import { ensureStartsWith } from 'lib/utils';
 import { revalidateTag } from 'next/cache';
 import { headers } from 'next/headers';
 import { NextRequest, NextResponse } from 'next/server';
+import { cache as cachePerRequest } from 'react';
 import {
   addToCartMutation,
   createCartMutation,
@@ -33,6 +39,8 @@ import {
 import { getMenuQuery } from './queries/menu';
 import { getPageQuery, getPagesQuery } from './queries/page';
 import {
+  getFooterProductsQuery,
+  getHomeProductsQuery,
   getProductQuery,
   getProductRecommendationsQuery,
   getProductsQuery
@@ -47,14 +55,16 @@ import {
   CustomerAddressUpdatePayload,
   CustomerResetByUrlPayload,
   CustomerSendEmailPasswordRecoveryPayload,
+  FooterProduct,
   Image,
   InputAddress,
   Menu,
   Page,
   // Post,
   Product,
+  ProductDetailFields,
   ShopifyAddToCartOperation,
-  ShopifyArticle,
+  ShopifyArticleDetails,
   ShopifyArticleOperation,
   ShopifyArticles,
   ShopifyArticlesOperation,
@@ -75,6 +85,8 @@ import {
   ShopifyCustomerResetPasswordOperation,
   ShopifyCustomerSendEmailPasswordRecoveryOperation,
   ShopifyCustomerUpdateOperation,
+  ShopifyFooterProductsOperation,
+  ShopifyHomeProductsOperation,
   ShopifyMenuOperation,
   ShopifyMetaobject,
   ShopifyMetaobjectsOperation,
@@ -153,14 +165,14 @@ export async function shopifyFetch<T>({
   }
 }
 
-const removeEdgesAndNodes = (array: Connection<any>) => {
+const removeEdgesAndNodes = <T>(array: Connection<T>) => {
   return array.edges.map((edge) => edge?.node);
 };
 
-const removeEdgesAndNodesWithPagination = (array: Connection<any>) => {
+const removeEdgesAndNodesWithPagination = <T>(array: Connection<T>) => {
   return {
     pageInfo: array.pageInfo,
-    edges: array.edges.map((edge) => edge?.node)
+    edges: removeEdgesAndNodes(array)
   };
 };
 
@@ -194,22 +206,6 @@ const reshapeBlogs = (blogs: any): any => {
   }
 
   return removeEdgesAndNodes(blogs);
-};
-
-const reshapeArticles = (articles: any): any => {
-  if (!articles) {
-    return undefined;
-  }
-
-  return removeEdgesAndNodesWithPagination(articles);
-};
-
-const reshapeArticle = (article: any): any => {
-  if (!article) {
-    return undefined;
-  }
-
-  return article;
 };
 
 const reshapeCart = (cart: ShopifyCart): Cart => {
@@ -265,7 +261,7 @@ const reshapeImages = (images: Connection<Image>, productTitle: string) => {
   });
 };
 
-const reshapeProduct = (product: ShopifyProduct, filterHiddenProducts: boolean = true) => {
+const reshapeProduct = <T extends ShopifyProduct>(product: T | null, filterHiddenProducts = true) => {
   if (!product || (filterHiddenProducts && product.tags.includes(HIDDEN_PRODUCT_TAG))) {
     return undefined;
   }
@@ -279,16 +275,14 @@ const reshapeProduct = (product: ShopifyProduct, filterHiddenProducts: boolean =
   };
 };
 
-const reshapeProducts = (products: ShopifyProduct[]) => {
-  const reshapedProducts = [];
+const reshapeProducts = (products: (ShopifyProduct | null)[]): Product[] => {
+  const reshapedProducts: Product[] = [];
 
   for (const product of products) {
-    if (product) {
-      const reshapedProduct = reshapeProduct(product);
+    const reshapedProduct = reshapeProduct(product);
 
-      if (reshapedProduct) {
-        reshapedProducts.push(reshapedProduct);
-      }
+    if (reshapedProduct) {
+      reshapedProducts.push(reshapedProduct);
     }
   }
 
@@ -494,18 +488,19 @@ export async function getPages(): Promise<Page[]> {
 /**
  * Product API
  */
-export async function getProduct(handle: string): Promise<Product | undefined> {
-  const res = await shopifyFetch<ShopifyProductOperation>({
-    query: getProductQuery,
-    tags: [TAGS.products],
-    variables: {
-      handle
-    },
-    cache: 'no-store'
-  });
+// The page and generateMetadata request the same handle during a single render.
+export const getProduct = cachePerRequest(
+  async (handle: string): Promise<(Product & ProductDetailFields) | undefined> => {
+    const res = await shopifyFetch<ShopifyProductOperation>({
+      query: getProductQuery,
+      tags: [TAGS.products],
+      variables: { handle },
+      cache: 'no-store'
+    });
 
-  return reshapeProduct(res.body.data.product, false);
-}
+    return reshapeProduct(res.body.data.product, false);
+  }
+);
 
 export async function getProductRecommendations(productId: string): Promise<Product[]> {
   const res = await shopifyFetch<ShopifyProductRecommendationsOperation>({
@@ -520,11 +515,48 @@ export async function getProductRecommendations(productId: string): Promise<Prod
   return reshapeProducts(res.body.data.productRecommendations);
 }
 
+// Filter before pagination, so hidden products do not occupy slots on the homepage or in the footer.
+const visibleProductsQuery = `tag_not:${HIDDEN_PRODUCT_TAG}`;
+
+// Keep both sections in a single request even as the best-selling products change.
+export const getHomeProducts = cachePerRequest(
+  async (): Promise<{ bestSellers: Product[]; routine: Product[] }> => {
+    const res = await shopifyFetch<ShopifyHomeProductsOperation>({
+      query: getHomeProductsQuery,
+      tags: [TAGS.products],
+      variables: { query: visibleProductsQuery, ...HOME_PRODUCT_HANDLES }
+    });
+    const { bestSellers: connection, ...routine } = res.body.data;
+    const bestSellers = reshapeProducts(removeEdgesAndNodes(connection));
+    // Share product references when both sections send the same item to client components.
+    const byId = new Map(bestSellers.map((item) => [item.id, item]));
+
+    return {
+      bestSellers,
+      routine: reshapeProducts(Object.values(routine)).map((item) => byId.get(item.id) ?? item)
+    };
+  }
+);
+
+export async function getFooterProducts(): Promise<FooterProduct[]> {
+  const res = await shopifyFetch<ShopifyFooterProductsOperation>({
+    query: getFooterProductsQuery,
+    tags: [TAGS.products],
+    variables: { query: visibleProductsQuery }
+  });
+
+  return removeEdgesAndNodes(res.body.data.products).filter(
+    (product) => !product.tags.includes(HIDDEN_PRODUCT_TAG)
+  );
+}
+
 export async function getProducts({
+  first = 100,
   query,
   reverse,
   sortKey
 }: {
+  first?: number;
   query?: string;
   reverse?: boolean;
   sortKey?: string;
@@ -533,7 +565,8 @@ export async function getProducts({
     query: getProductsQuery,
     tags: [TAGS.products],
     variables: {
-      query,
+      first,
+      query: query ?? (first < 100 ? visibleProductsQuery : undefined),
       reverse,
       sortKey
     },
@@ -632,9 +665,6 @@ export async function getCustomer(token: string): Promise<Customer> {
 export async function registerCustomer({
   email,
   password,
-  firstName,
-  lastName,
-  phone,
   acceptsMarketing = true
 }: {
   email: string;
@@ -838,17 +868,17 @@ export async function getArticles({
     cache: 'no-store'
   });
 
-  return reshapeArticles(res.body.data.articles);
+  return removeEdgesAndNodesWithPagination(res.body.data.articles);
 }
 
-export async function getArticle(id: string): Promise<ShopifyArticle | undefined> {
-  const res = await shopifyFetch<ShopifyArticleOperation>({
-    query: getArticleQuery,
-    variables: {
-      id
-    },
-    cache: 'no-store'
-  });
+export const getArticle = cachePerRequest(
+  async (id: string): Promise<ShopifyArticleDetails | undefined> => {
+    const res = await shopifyFetch<ShopifyArticleOperation>({
+      query: getArticleQuery,
+      variables: { id },
+      cache: 'no-store'
+    });
 
-  return reshapeArticle(res.body.data.node);
-}
+    return res.body.data.node ?? undefined;
+  }
+);

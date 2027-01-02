@@ -84,7 +84,12 @@ export default function ManifestoPage() {
     <article className="mx-auto max-w-6xl px-5 py-16 lg:py-24">
       <header className="grid items-center gap-10 pb-16 md:grid-cols-2">
         <div>
+          <p className="eyebrow mb-5">I nostri 17 principi</p>
           <h1 className="text-title-2">Manifesto Hevoluta</h1>
+          <p className="mt-5 max-w-md text-17 leading-relaxed text-slateblue">
+            La cura della pelle è una scelta personale. Questi sono i principi che guidano le nostre
+            formule e il nostro modo di parlare di bellezza.
+          </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <a href={pdf} className="button-primary-base">
               Apri il PDF
@@ -94,10 +99,11 @@ export default function ManifestoPage() {
             </a>
           </div>
         </div>
-        <a href={pdf} className="flex justify-center bg-neutral-100 p-6">
+        <a href={pdf} className="flex justify-center bg-mist p-6">
           <Image
             src="/manifesto/manifesto-hevoluta.jpg"
             alt="Apri il Manifesto Hevoluta in formato PDF"
+            sizes="256px"
             width={739}
             height={1100}
             className="h-auto w-full max-w-[16rem] shadow-md"
@@ -106,16 +112,14 @@ export default function ManifestoPage() {
       </header>
       <div className="grid gap-x-16 md:grid-cols-2">
         {principles.map(([title, body]) => (
-          <section key={title} className="border-t border-neutral-200 py-8">
-            <h2 className="font-tiempos-italic text-26 leading-tight">{title}</h2>
-            <p className="mt-3 max-w-prose text-17 leading-relaxed">{body}</p>
+          <section key={title} className="border-t border-line py-8">
+            <h2 className="text-26 font-medium leading-tight tracking-[-0.03em]">{title}</h2>
+            <p className="mt-3 max-w-prose text-17 leading-relaxed text-slateblue">{body}</p>
           </section>
         ))}
       </div>
-      <section className="mt-8 border-t border-black pt-10">
-        <h2 className="font-tiempos-italic text-32 lg:text-48">
-          Semino la bellezza, raccolgo la salute.
-        </h2>
+      <section className="mt-8 border-t border-ocean pt-10">
+        <h2 className="section-heading text-ocean">Semino la bellezza, raccolgo la salute.</h2>
         <p className="mt-4 max-w-prose text-19">
           La cura della pelle è uno dei gesti con cui coltivo, ogni giorno, una relazione più
           consapevole con me.

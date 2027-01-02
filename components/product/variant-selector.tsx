@@ -1,117 +1,64 @@
 'use client';
 
 import clsx from 'clsx';
-import { ProductOption, ProductVariant } from 'lib/shopify/types';
-import { createUrl } from 'lib/utils';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-
-type Combination = {
-  id: string;
-  availableForSale: boolean;
-  [key: string]: string | boolean; // ie. { color: 'Red', size: 'Large', ... }
-};
+import type { ProductOption, ProductVariant } from 'lib/shopify/types';
+import type { useProductSelection } from './use-product-selection';
 
 export function VariantSelector({
   options,
   variants,
-  setRightPriceBasedOnChoosenVariant = null, // func to set the right price based on the variaint choosed
-  setCompareAtPriceBasedOnChoosenVariant = null // func to set the compare at price based on the variaint choosed
-}: {
+  params,
+  select
+}: ReturnType<typeof useProductSelection> & {
   options: ProductOption[];
   variants: ProductVariant[];
-  setRightPriceBasedOnChoosenVariant: any;
-  setCompareAtPriceBasedOnChoosenVariant: any;
 }) {
-  const router = useRouter();
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
-  const hasNoOptionsOrJustOneOption =
-    !options.length || (options.length === 1 && options[0]?.values.length === 1);
-
-  if (hasNoOptionsOrJustOneOption) {
+  if (!options.length || (options.length === 1 && options[0].values.length === 1)) {
     return null;
   }
 
-  const combinations: Combination[] = variants.map((variant) => ({
-    id: variant.id,
-    availableForSale: variant.availableForSale,
-    // Adds key / value pairs for each variant (ie. "color": "Black" and "size": 'M").
-    ...variant.selectedOptions.reduce(
-      (accumulator, option) => ({ ...accumulator, [option.name.toLowerCase()]: option.value }),
-      {}
-    )
-  }));
-
   return options.map((option) => (
-    <dl key={option.id} className='w-full'>
-      <dt className="mb-4 text-sm tracking-wide">
-        {/* {option.name} */}
-        Formato:
+    <dl key={option.id} className="w-full">
+      <dt className="mb-3 text-[14px] font-semibold">
+        {option.name.toLowerCase() === 'size' ? 'Formato' : option.name}
       </dt>
       <dd className="flex items-center justify-center gap-2.5">
         {option.values.map((value) => {
-          const optionNameLowerCase = option.name.toLowerCase();
+          const key = option.name.toLowerCase();
+          const isActive = params.get(key) === value;
 
-          // Base option params on current params so we can preserve any other param state in the url.
-          const optionSearchParams = new URLSearchParams(searchParams.toString());
-
-          // Update the option params using the current option to reflect how the url *would* change,
-          // if the option was clicked.
-          optionSearchParams.set(optionNameLowerCase, value);
-          const optionUrl = createUrl(pathname, optionSearchParams);
-
-          // In order to determine if an option is available for sale, we need to:
-          //
-          // 1. Filter out all other param state
-          // 2. Filter out invalid options
-          // 3. Check if the option combination is available for sale
-          //
-          // This is the "magic" that will cross check possible variant combinations and preemptively
-          // disable combinations that are not available. For example, if the color gray is only available in size medium,
-          // then all other sizes should be disabled.
-          const filtered = Array.from(optionSearchParams.entries()).filter(([key, value]) =>
-            options.find(
-              (option) => option.name.toLowerCase() === key && option.values.includes(value)
-            )
+          // Check this value against the other valid product choices, ignoring unrelated URL params.
+          const isAvailableForSale = variants.some(
+            (variant) =>
+              variant.availableForSale &&
+              variant.selectedOptions.every((choice) => {
+                if (choice.name === option.name) return choice.value === value;
+                const current = params.get(choice.name.toLowerCase());
+                const other = options.find((item) => item.name === choice.name);
+                return !current || !other?.values.includes(current) || choice.value === current;
+              })
           );
-          const isAvailableForSale = combinations.find((combination) =>
-            filtered.every(
-              ([key, value]) => combination[key] === value && combination.availableForSale
-            )
-          );
-
-          // The option is active if it's in the url params.
-          const isActive = searchParams.get(optionNameLowerCase) === value;
 
           return (
             <button
+              type="button"
               key={value}
-              aria-disabled={!isAvailableForSale}
+              aria-pressed={isActive}
               disabled={!isAvailableForSale}
-              onClick={() => {
-                router.replace(optionUrl, { scroll: false });
-                setRightPriceBasedOnChoosenVariant(String(value));
-                setCompareAtPriceBasedOnChoosenVariant(String(value));
-              }}
-              title={`${option.name} ${value}${!isAvailableForSale ? ' (Out of Stock)' : ''}`}
+              onClick={() => select(key, value)}
+              title={`${option.name} ${value}${!isAvailableForSale ? ' (Esaurito)' : ''}`}
               className={clsx(
-                'w-full border py-[14px] px-2.5 flex items-center justify-center gap-2.5 button-no-scale',
+                'button-no-scale flex w-full items-center justify-center gap-2.5 rounded-full border px-2.5 py-3 transition-colors',
                 {
-                  'border-black': isActive,
-                  'border-gray-200 hover:border-gray-300': !isActive,
+                  'border-ocean bg-mist text-ocean': isActive,
+                  'border-line hover:border-ocean': !isActive,
                   'cursor-not-allowed': !isAvailableForSale
                 }
               )}
             >
-              {/* ball */}
-              <div className={clsx(
-                'w-1.5 h-1.5 rounded-full',
-                {
-                  'bg-black/20': !isActive,
-                  'bg-black': isActive
-                }
-              )} />
-
+              <span
+                className={clsx('h-1.5 w-1.5 rounded-full', isActive ? 'bg-ocean' : 'bg-ink/20')}
+              />
               {value}
             </button>
           );

@@ -32,7 +32,7 @@ export default function ImageDescription({ subtitle, title = '', description = '
                     )}
                     <p className="text-title-3 text-white w-full lg:w-2/3">
                         <Balancer>
-                            <span className="tiempos-font-italic">
+                            <span className="font-semibold">
                                 {title}
                             </span>
                             &nbsp;

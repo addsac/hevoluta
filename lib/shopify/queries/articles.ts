@@ -1,4 +1,4 @@
-import articleFragment from "../fragments/article";
+import articleFragment from '../fragments/article';
 
 export const getArticlesQuery = /* GraphQL */ `
   query getArticles(
@@ -36,12 +36,16 @@ export const getArticlesQuery = /* GraphQL */ `
 `;
 
 export const getArticleQuery = /* GraphQL */ `
-  query GetArticle(
-    $id: ID!
-  ) { 
+  query GetArticle($id: ID!) {
     node(id: $id) {
       ... on Article {
         ...article
+        authorV2 {
+          name
+        }
+        content
+        contentHtml
+        excerpt
       }
     }
   }

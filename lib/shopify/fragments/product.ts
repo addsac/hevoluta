@@ -1,5 +1,4 @@
 import imageFragment from './image';
-import seoFragment from './seo';
 
 const productFragment = /* GraphQL */ `
   fragment product on Product {
@@ -7,7 +6,6 @@ const productFragment = /* GraphQL */ `
     handle
     availableForSale
     title
-    description
     descriptionHtml
     options {
       id
@@ -55,9 +53,6 @@ const productFragment = /* GraphQL */ `
         }
       }
     }
-    seo {
-      ...seo
-    }
     tags
     collections(first: 3) {
       edges {
@@ -71,7 +66,6 @@ const productFragment = /* GraphQL */ `
     updatedAt
   }
   ${imageFragment}
-  ${seoFragment}
 `;
 
 export default productFragment;

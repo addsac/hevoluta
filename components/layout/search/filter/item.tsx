@@ -7,7 +7,7 @@ import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import type { ListItem, PathFilterItem } from '.';
 
-function PathFilterItem({ item, index }: { item: PathFilterItem, index: number }) {
+function PathFilterItem({ item, index }: { item: PathFilterItem; index: number }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const active = pathname === item.path;
@@ -17,15 +17,12 @@ function PathFilterItem({ item, index }: { item: PathFilterItem, index: number }
   newParams.delete('q');
 
   return (
-    <li className={`${index !== 0 ? 'mt-2.5' : ''} flex text-black dark:text-white`} key={item.title}>
+    <li className={`${index !== 0 ? 'mt-2.5' : ''} flex text-ink`} key={item.title}>
       <DynamicTag
         href={createUrl(item.path, newParams)}
-        className={clsx(
-          'w-full text-sm underline-offset-4 hover:underline dark:hover:text-neutral-100',
-          {
-            'underline underline-offset-4': active
-          }
-        )}
+        className={clsx('text-sm w-full underline-offset-4 hover:text-ocean hover:underline', {
+          'underline underline-offset-4': active
+        })}
       >
         {item.title}
       </DynamicTag>
@@ -33,7 +30,7 @@ function PathFilterItem({ item, index }: { item: PathFilterItem, index: number }
   );
 }
 
-function SortFilterItem({ item, index }: { item: SortFilterItem, index: number }) {
+function SortFilterItem({ item, index }: { item: SortFilterItem; index: number }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const active = searchParams.get('sort') === item.slug;
@@ -48,7 +45,7 @@ function SortFilterItem({ item, index }: { item: SortFilterItem, index: number }
   const DynamicTag = active ? 'p' : Link;
 
   return (
-    <li className={`${index !== 0 ? 'mt-2.5' : ''} flex text-sm text-black dark:text-white`} key={item.title}>
+    <li className={`${index !== 0 ? 'mt-2.5' : ''} text-sm flex text-ink`} key={item.title}>
       <DynamicTag
         prefetch={!active ? false : undefined}
         href={href}
@@ -62,6 +59,10 @@ function SortFilterItem({ item, index }: { item: SortFilterItem, index: number }
   );
 }
 
-export function FilterItem({ item, index }: { item: ListItem, index: number }) {
-  return 'path' in item ? <PathFilterItem item={item} index={index} /> : <SortFilterItem item={item} index={index} />;
+export function FilterItem({ item, index }: { item: ListItem; index: number }) {
+  return 'path' in item ? (
+    <PathFilterItem item={item} index={index} />
+  ) : (
+    <SortFilterItem item={item} index={index} />
+  );
 }

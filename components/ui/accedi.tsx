@@ -1,5 +1,6 @@
 'use client';
 
+import { UserIcon } from '@heroicons/react/24/outline';
 import Modal from 'components/ui/modal';
 import ModalContentLogin from 'components/ui/profile/modal-content-login';
 import ModalContentRegister from 'components/ui/profile/modal-content-register';
@@ -73,6 +74,7 @@ export default function Accedi({
           `}
           onClick={() => openModal()}
         >
+          {theme === 'white' && <UserIcon className="h-5 w-5" />}
           Accedi
         </button>
       </div>
@@ -83,8 +85,12 @@ export default function Accedi({
             Accedi
           </button>
         ) : (
-          <button onClick={() => openModal()} className="button-icon" aria-label="Login">
-            <img src="/img/icon/user.svg" alt="" className="h-auto w-6" />
+          <button
+            onClick={() => openModal()}
+            className="grid h-11 w-9 place-items-center"
+            aria-label="Login"
+          >
+            <UserIcon className="h-[21px] w-[21px]" />
           </button>
         )}
       </div>

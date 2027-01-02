@@ -1,88 +1,77 @@
+import { ChatBubbleOvalLeftEllipsisIcon } from '@heroicons/react/24/outline';
 import Cart from 'components/cart';
-// import OpenCart from 'components/cart/open-cart';
-import BlackStripe from 'components/layout/navbar/black-stripe';
 import AuthButtons from 'components/ui/auth-buttons';
 import Cookie from 'components/ui/cookie';
 import Menu from 'components/ui/menu';
-import { Customer } from 'lib/shopify/types';
+import { Customer, ShopifyMetaobject } from 'lib/shopify/types';
 import { cookies } from 'next/headers';
+import Image from 'next/image';
 import Link from 'next/link';
 import { Suspense } from 'react';
+import BlackStripe from './black-stripe';
 
-const { SITE_NAME } = process.env;
-
-export default async function Navbar({
+export default function Navbar({
   customer,
   announcements
 }: {
   customer: Customer;
-  announcements: any;
+  announcements: ShopifyMetaobject[];
 }) {
-  // const menu = await getMenu('next-js-frontend-header-menu');
   const token = cookies().get('login-token')?.value;
 
   return (
     <>
-      {/* modal */}
       <Suspense fallback={null}>
         <Cookie />
       </Suspense>
-
-      <div className="flex w-screen flex-col">
-        <Suspense fallback={null}>
-          <BlackStripe announcements={announcements} />
-        </Suspense>
-
-        {/* navigation menu */}
-        <nav className="flex w-full items-center justify-between border-b border-gray-200 bg-white px-5 py-4 lg:py-5">
-          {/* left buttons */}
-          <div className="flex w-full items-center lg:max-xl:[&_.button-menu]:px-2">
-            {/* button on the left of the header with a server component 
-            as a child, because it's not possible to use server functions 
-            inside a client component */}
+      <header>
+        <BlackStripe announcements={announcements} />
+        <nav
+          aria-label="Principale"
+          className="grid grid-cols-[1fr_auto_1fr] items-center border-b border-line bg-white px-4 py-2.5 lg:px-[5vw] lg:py-[18px]"
+        >
+          <div className="lg:hidden">
             <Menu />
-            <div className="hidden lg:block">
-              <Link href="/search">
-                <button className="button-menu">Prodotti</button>
-              </Link>
-            </div>
-            <div className="hidden lg:block">
-              <Link href="/blog">
-                <button className="button-menu">Blog</button>
-              </Link>
-            </div>
-            <div className="hidden lg:block">
-              <Link href="/about">
-                <button className="button-menu">Chi siamo</button>
-              </Link>
-            </div>
-            <Link href="/manifesto" className="button-menu hidden lg:flex">Manifesto</Link>
-            <div className="hidden lg:block">
-              <Link href="/chat">
-                <button className="button-menu">
-                  <div className="button-ball"></div>
-                  Chatta con noi
-                </button>
-              </Link>
-            </div>
           </div>
-
-          {/* logo */}
-          <Link href="/" className="shrink-0">
-            <img src="/img/logo.png" alt="logo" className="h-4 w-auto lg:h-5" />
+          <div className="hidden items-center gap-[2.25vw] lg:flex">
+            <Link href="/search" className="button-menu">
+              Prodotti
+            </Link>
+            <Link href="/about" className="button-menu">
+              Chi siamo
+            </Link>
+            <Link href="/manifesto" className="button-menu">
+              Manifesto
+            </Link>
+            <Link href="/blog" className="button-menu">
+              Blog
+            </Link>
+          </div>
+          <Link href="/" aria-label="Hevoluta, home">
+            <Image
+              src="/img/logo.png"
+              width={486}
+              height={68}
+              unoptimized
+              alt="Hevoluta"
+              className="h-auto w-[min(34vw,150px)] lg:w-[172px]"
+            />
           </Link>
-
-          {/* right buttons */}
-          <div className="flex w-full items-center justify-end">
-            <AuthButtons customer={customer} token={token} />
-            <Suspense
-            // fallback={<OpenCart />}
+          <div className="flex items-center justify-end gap-1 lg:gap-[2.25vw]">
+            <Link
+              href="/chat"
+              className="hidden items-center gap-2 text-[14px] font-semibold hover:text-ocean lg:flex"
             >
+              <ChatBubbleOvalLeftEllipsisIcon className="h-[21px] w-[21px] text-ocean" />
+              Chatta con noi
+            </Link>
+            <AuthButtons customer={customer} token={token} />
+            <Suspense fallback={<div className="w-10" />}>
               <Cart />
             </Suspense>
           </div>
         </nav>
-      </div>
+      </header>
     </>
   );
 }

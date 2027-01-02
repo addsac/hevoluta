@@ -1,227 +1,160 @@
 'use client';
 
-import CreateReview from 'components/ui/product/create-review';
-import { Review } from 'lib/judgeme/types';
-import { Product } from 'lib/shopify/types';
-import { PublishedDateFormatted } from 'lib/utils';
-import { useState } from 'react';
-import Balancer from 'react-wrap-balancer';
-import 'swiper/css';
-import 'swiper/css/grid';
-import 'swiper/css/pagination';
-import { Grid, Navigation } from 'swiper/modules';
-import { Swiper, SwiperSlide } from 'swiper/react';
+import { StarIcon } from '@heroicons/react/20/solid';
+import { ArrowLeftIcon, ArrowRightIcon } from '@heroicons/react/24/outline';
+import type { Review } from 'lib/judgeme/types';
+import type { Product } from 'lib/shopify/types';
+import dynamic from 'next/dynamic';
+import { useEffect, useRef, useState } from 'react';
+
+const CreateReview = dynamic(() => import('components/ui/product/create-review'));
+const reviewDate = new Intl.DateTimeFormat('it-IT', { dateStyle: 'long', timeZone: 'Europe/Rome' });
+const previewLength = 280;
+
+function ReviewCard({ review }: { review: Review }) {
+  const [expanded, setExpanded] = useState(false);
+  const isLong = review.content.length > previewLength;
+  const textId = `review-text-${review.id}`;
+
+  return (
+    <li className="min-w-0 shrink-0 grow basis-full snap-start bg-white p-6 [overflow-wrap:anywhere] md:basis-[calc((100%-1rem)/2)] md:p-8 md:only:grid md:only:grid-cols-[1fr_2fr] md:only:gap-8 lg:basis-[calc((100%-2rem)/3)]">
+      <div>
+        <div className="flex gap-0.5" role="img" aria-label={`${review.score} stelle su 5`}>
+          {[1, 2, 3, 4, 5].map((star) => (
+            <StarIcon
+              key={star}
+              aria-hidden="true"
+              className={`h-5 w-5 ${star <= review.score ? 'text-ocean' : 'text-line'}`}
+            />
+          ))}
+        </div>
+        <div className="mb-5 mt-4 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <span className="font-semibold">{review.user.display_name}</span>
+          <time className="text-13 text-slateblue" dateTime={review.created_at}>
+            {reviewDate.format(new Date(review.created_at))}
+          </time>
+        </div>
+      </div>
+      <div className="max-w-[65ch]">
+        <p id={textId} className="whitespace-pre-line leading-relaxed">
+          {isLong && !expanded
+            ? review.content.slice(0, previewLength).replace(/\s+\S*$/, '') + '…'
+            : review.content}
+        </p>
+        {isLong && (
+          <button
+            type="button"
+            className="min-h-11 mt-1 text-[14px] font-semibold text-ocean underline-offset-4 hover:underline"
+            aria-expanded={expanded}
+            aria-controls={textId}
+            onClick={() => setExpanded(!expanded)}
+          >
+            {expanded ? 'Mostra meno' : 'Mostra di più'}
+          </button>
+        )}
+      </div>
+    </li>
+  );
+}
 
 export default function ProductReviews({
   product,
-  reviews = [],
+  reviews = []
 }: {
   product: Product;
   reviews: Review[];
 }) {
-  const [openModalCrateReview, setOpenModalCreateReview] = useState(false);
-  const closeModalCreateReviw = () => setOpenModalCreateReview(false);
+  const [writing, setWriting] = useState(false);
+  const list = useRef<HTMLUListElement>(null);
+  const step = useRef(0);
+  const [first, setFirst] = useState(0);
+  const [visible, setVisible] = useState(3);
+
+  useEffect(() => {
+    const rail = list.current;
+    if (!rail || reviews.length < 2) return;
+
+    const [a, b] = [rail.children[0], rail.children[1]];
+    const updatePosition = () => setFirst(Math.round(rail.scrollLeft / step.current));
+    const measure = () => {
+      // The distance between cards includes the gap and changes at each breakpoint.
+      step.current = b.getBoundingClientRect().left - a.getBoundingClientRect().left;
+      if (!step.current) return;
+      setVisible(Math.round(rail.clientWidth / step.current));
+      updatePosition();
+    };
+
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(rail);
+    observer.observe(a);
+    rail.addEventListener('scroll', updatePosition, { passive: true });
+    return () => {
+      observer.disconnect();
+      rail.removeEventListener('scroll', updatePosition);
+    };
+  }, [reviews.length]);
 
   return (
-    <>
-      {/* modals */}
-      <CreateReview
-        isOpen={openModalCrateReview}
-        closeModal={closeModalCreateReviw}
-        product={product}
-      />
-
-      <div
-        id="reviews-wrapper"
-        className="flex w-screen flex-col items-center justify-center gap-20 bg-gray-100 px-5 py-[120px]"
-      >
-        {/* title */}
-        <div className="flex flex-col gap-6 text-center">
-          <p className="text-title-4">Recensioni del prodotto</p>
-          <p className="opacity-70">Leggi le testimonianze per questo prodotto</p>
-        </div>
-
-        {/* empty state review */}
-        {reviews.length == 0 && (
-          <p className="text-body-1 mx-10 border border-gray-200 bg-white p-10 text-center opacity-50">
-            Non ci sono ancora recensioni per questo prodotto.
-          </p>
-        )}
-
-        {/* desktop */}
-        {reviews.length > 0 && (
-          <div className="relative hidden w-full cursor-grab lg:block">
-            <Swiper
-              slidesPerView={3}
-              grid={{
-                rows: 1
-              }}
-              centeredSlides={reviews.length < 3 ? true : false}
-              spaceBetween={10}
-              modules={[Grid, Navigation]}
-              className="mySwiper"
-              navigation={{
-                prevEl: '#nav-button-reviews-sx',
-                nextEl: '#nav-button-reviews-dx'
-              }}
-              style={{
-                width: '100%',
-                height: '100%',
-                marginLeft: 'auto',
-                marginRight: 'auto'
-              }}
+    <section
+      id="reviews-wrapper"
+      aria-labelledby="reviews-title"
+      className="scroll-mt-24 bg-mist px-[5vw] py-14 text-ink lg:py-[5vw]"
+    >
+      <div className="mb-8 flex items-center justify-between gap-4">
+        <h2 className="section-heading" id="reviews-title">
+          Recensioni<span className="sr-only sm:not-sr-only"> del prodotto</span>
+        </h2>
+        {reviews.length > visible && (
+          <div className="flex items-center gap-2">
+            <span
+              aria-live="polite"
+              className="sr-only text-13 tabular-nums text-slateblue sm:not-sr-only sm:mr-3"
             >
-              {reviews.map((review, index) => (
-                <SwiperSlide key={'review-card-desktop-' + index}>
-                  <div className="flex flex-col items-center justify-center gap-6 bg-white p-10">
-                    {/* author */}
-                    <p className="text-title-6 opacity-60">{review.user.display_name}</p>
-                    {/* description */}
-                    <div className="text-body-1 text-center">
-                      <Balancer>
-                        {review.content.length > 800 ? (
-                          <>
-                            {review.content.slice(0, 800)}...
-
-                            <button
-                              id={'review-desktop-button-'+index}
-                              className="button-text opacity-50 inline ml-2"
-                              onClick={() => {
-                                document.getElementById('review-desktop-' + index).classList.remove('hidden');
-                                document.getElementById('review-desktop-button-' + index).classList.add('hidden');
-                              }}
-                            >
-                              Mostra di più
-                            </button>
-
-                            <p id={'review-desktop-' + index} className='hidden'>
-                              {review.content.slice(800)}
-                            </p>
-                          </>
-                        ) : review.content}
-                      </Balancer>
-                    </div>
-                    {/* date */}
-                    <p className="text-title-7 opacity-60">
-                      <PublishedDateFormatted published={review.created_at} />
-                    </p>
-                    {/* score */}
-                    <div className="flex">
-                      {Array(review.score)
-                        .fill(0)
-                        .map((_, index) => (
-                          <img
-                            key={'star-' + index}
-                            src="/img/icon/star.svg"
-                            alt=""
-                            className="h-6 w-6"
-                          />
-                        ))}
-                    </div>
-                  </div>
-                </SwiperSlide>
-              ))}
-            </Swiper>
+              {first + 1}
+              {visible > 1 && `–${first + visible}`} / {reviews.length}
+            </span>
+            {[-1, 1].map((direction) => {
+              const previous = direction < 0;
+              const Icon = previous ? ArrowLeftIcon : ArrowRightIcon;
+              return (
+                <button
+                  key={direction}
+                  type="button"
+                  aria-controls="product-reviews"
+                  aria-label={previous ? 'Recensione precedente' : 'Recensione successiva'}
+                  disabled={previous ? first <= 0 : first + visible >= reviews.length}
+                  className="flex h-11 w-11 items-center justify-center rounded-full border border-line bg-white transition-colors enabled:hover:bg-ink enabled:hover:text-white"
+                  onClick={() => list.current?.scrollBy({ left: direction * step.current })}
+                >
+                  <Icon aria-hidden="true" className="h-5 w-5" />
+                </button>
+              );
+            })}
           </div>
         )}
-
-        {/* mobile */}
-        {reviews.length > 0 && (
-          <div className="w-full cursor-grab lg:hidden">
-            <Swiper
-              slidesPerView={1}
-              grid={{
-                rows: 1
-              }}
-              spaceBetween={10}
-              modules={[Grid, Navigation]}
-              className="mySwiper"
-              navigation={{
-                prevEl: '#nav-button-reviews-sx',
-                nextEl: '#nav-button-reviews-dx'
-              }}
-              style={{
-                width: '100%',
-                height: '100%',
-                marginLeft: 'auto',
-                marginRight: 'auto'
-              }}
-            >
-              {reviews.map((review, index) => (
-                <SwiperSlide key={'review-card-mobile-' + index}>
-                  <div className="flex flex-col items-center justify-center gap-6 bg-white p-10">
-                    {/* author */}
-                    <p className="text-title-6 opacity-60">{review.user.display_name}</p>
-                    {/* description */}
-                    <div className="text-body-1 text-center">
-                      <Balancer>
-                        {review.content.length > 800 ? (
-                          <>
-                            {review.content.slice(0, 800)}...
-
-                            <button
-                              id={'review-mobile-button-'+index}
-                              className="button-text opacity-50 inline ml-2"
-                              onClick={() => {
-                                document.getElementById('review-mobile-' + index).classList.remove('hidden');
-                                document.getElementById('review-mobile-button-' + index).classList.add('hidden');
-                              }}
-                            >
-                              Mostra di più
-                            </button>
-
-                            <p id={'review-mobile-' + index} className='hidden'>
-                              {review.content.slice(800)}
-                            </p>
-                          </>
-                        ) : review.content}
-                      </Balancer>
-                    </div>
-                    {/* date */}
-                    <p className="text-title-7 opacity-60">
-                      <PublishedDateFormatted published={review.created_at} />
-                    </p>
-                    {/* rating */}
-                    <div className="flex">
-                      {Array(review.score)
-                        .fill(0)
-                        .map((_, index) => (
-                          <img
-                            key={'star-' + index}
-                            src="/img/icon/star.svg"
-                            alt=""
-                            className="h-6 w-6"
-                          />
-                        ))}
-                    </div>
-                  </div>
-                </SwiperSlide>
-              ))}
-            </Swiper>
-          </div>
-        )}
-
-        {reviews.length > 0 && (
-          <div className='flex items-center justify-center gap-4 -mb-5'>
-            {/* arrows to navigate - left */}
-            <button id="nav-button-reviews-sx" className='w-12 h-12 border border-gray-200 text-black/50 flex items-center justify-center bg-white/90 backdrop-blur-md rounded-full'>
-              <svg width="24" height="24" fill="none" viewBox="0 0 24 24">
-                <path stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M13.25 8.75L9.75 12L13.25 15.25"></path>
-              </svg>
-            </button>
-            {/* arrows to navigate - left */}
-            <button id="nav-button-reviews-dx" className='w-12 h-12 border border-gray-200 text-black/50 flex items-center justify-center bg-white/90 backdrop-blur-md rounded-full'>
-              <svg width="24" height="24" fill="none" viewBox="0 0 24 24">
-                <path stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M10.75 8.75L14.25 12L10.75 15.25"></path>
-              </svg>
-            </button>
-          </div>
-        )}
-
-        <button className="button-primary-base" onClick={() => setOpenModalCreateReview(true)}>
-          Scrivi una recensione
-        </button>
       </div>
-    </>
+
+      {reviews.length ? (
+        <ul
+          id="product-reviews"
+          ref={list}
+          aria-labelledby="reviews-title"
+          tabIndex={reviews.length > visible ? 0 : undefined}
+          className="flex snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain motion-safe:scroll-smooth"
+        >
+          {reviews.map((review) => (
+            <ReviewCard key={review.id} review={review} />
+          ))}
+        </ul>
+      ) : (
+        <p className="text-slateblue">Non ci sono ancora recensioni per questo prodotto.</p>
+      )}
+
+      <button type="button" className="button-primary-base mt-8" onClick={() => setWriting(true)}>
+        Scrivi una recensione
+      </button>
+      {writing && <CreateReview isOpen product={product} closeModal={() => setWriting(false)} />}
+    </section>
   );
 }

@@ -1,225 +1,147 @@
-import BlogCards from 'components/ui/blog/blog-cards';
-import Divider from 'components/ui/divider';
+import { ArrowRightIcon, ArrowUpRightIcon } from '@heroicons/react/24/outline';
 import HeroSectionAnimated from 'components/ui/hero-section-animated';
-import ImageDescription from 'components/ui/image-description';
-import ProductRows from 'components/ui/product/product-rows';
+import HomeSelection from 'components/ui/product/home-selection';
 import ProductRowsSkeleton from 'components/ui/product/product-rows-skeleton';
-import { defaultSort } from 'lib/constants';
-import { getArticles, getProducts } from 'lib/shopify';
-import { divideArrayIntoGroups } from 'lib/utils';
+import { getArticles, getHomeProducts } from 'lib/shopify';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Suspense } from 'react';
 
+export const dynamic = 'force-dynamic';
+
 export const metadata = {
-  title: 'Hevoluta',
-  description: 'Scopri i prodotti di Hevoluta nati per prendersi cura della persona da un punto di vista più ampio, semina la belleza, raccogli la salute.',
-  openGraph: {
-    type: 'website'
-  }
+  title: { absolute: 'Hevoluta | Cosmetica funzionale italiana' },
+  description:
+    'Scopri la cosmetica funzionale di Hevoluta. Formule studiate e prodotte in Italia per prenderti cura della tua pelle a ogni età.',
+  openGraph: { type: 'website' }
 };
 
-export default async function HomePage() {
-  const { sortKey, reverse } = defaultSort;
+export default function HomePage() {
+  return (
+    <>
+      <HeroSectionAnimated />
+      <section className="px-[5vw] py-12 lg:py-[4vw]" aria-labelledby="products">
+        <Suspense
+          fallback={
+            <>
+              <h2
+                className="section-heading mb-6 min-h-[104px] lg:mb-9 lg:min-h-[50px]"
+                id="products"
+              >
+                La tua routine
+              </h2>
+              <ProductRowsSkeleton />
+            </>
+          }
+        >
+          <Products />
+        </Suspense>
+      </section>
+      <section className="grid bg-mist lg:grid-cols-2" aria-labelledby="vision">
+        <div className="relative aspect-[1.4] lg:aspect-auto">
+          <Image
+            src="/img/background/background-1.jpg"
+            alt="Due donne di generazioni diverse, fianco a fianco"
+            fill
+            sizes="(min-width: 1024px) 90vw, 170vw"
+            className="object-cover"
+          />
+        </div>
+        <div className="px-[5vw] py-12 lg:py-[5vw]">
+          <p className="eyebrow">La nostra visione</p>
+          <h2 className="section-heading mt-6" id="vision">
+            Semina la bellezza,
+            <br />
+            <span className="text-ocean">raccogli la salute.</span>
+          </h2>
+          <p className="mt-6 max-w-xl text-17 leading-relaxed text-slateblue">
+            Moira ha chiamato <strong className="font-semibold text-ink">Bellessere</strong> il
+            legame tra bellezza, benessere e salute. È l’idea da cui nasce Hevoluta. Per ogni
+            formula partiamo da un’esigenza della pelle, studiamo gli attivi e produciamo in piccoli
+            lotti in Italia.
+          </p>
+          <Link href="/manifesto" className="section-link mt-7">
+            I 17 principi del Manifesto <ArrowRightIcon className="h-5 w-5" />
+          </Link>
+          <div className="mt-9 border-t border-ink/[0.15] pt-5">
+            <Link href="/about" className="inline-flex items-center gap-4 hover:text-ocean">
+              <Image
+                src="/img/blog/author.jpg"
+                width={64}
+                height={84}
+                alt=""
+                className="h-16 w-16 rounded-full object-cover object-top"
+              />
+              <div>
+                <p className="flex items-center gap-2 font-semibold">
+                  Moira Bonaldo <ArrowUpRightIcon className="h-4 w-4" />
+                </p>
+                <p className="text-[14px] text-slateblue">Fondatrice di Hevoluta</p>
+              </div>
+            </Link>
+          </div>
+        </div>
+      </section>
+      <Suspense fallback={null}>
+        <Journal />
+      </Suspense>
+    </>
+  );
+}
 
-  // before i used => getCollectionProducts, after i use 
-  const collections = await getProducts({ sortKey, reverse: true })
-  /* const collections = await getCollectionProducts({
-    'collection': "homepage-featured-items",
-  }); */
+async function Products() {
+  const { bestSellers, routine } = await getHomeProducts();
+  if (!bestSellers.length) {
+    return (
+      <Link id="products" className="button-secondary-base" href="/search">
+        Esplora il catalogo
+      </Link>
+    );
+  }
+  return <HomeSelection bestSellers={bestSellers} routine={routine} />;
+}
 
-  let articles = await getArticles({
+async function Journal() {
+  const { edges } = await getArticles({
     first: 3,
     title: `title:${process.env.BLOG_TITLE}`,
     sortKey: 'PUBLISHED_AT',
-    reverse: true,
+    reverse: true
   });
-  let arrayOfArticlesdividedBy3: any = divideArrayIntoGroups(articles.edges, 3);  
-
+  if (!edges.length) return null;
   return (
-    <>
-      {/* Hero */}
-      <div className="relative w-screen min-h-[600px] py-12 bg-black text-center flex flex-col items-center justify-center gap-12 overflow-clip px-2.5">
-        <HeroSectionAnimated />
-
-        {/* background img */}
-        <Image 
-          src="/img/background/background-1.jpg"
-          alt=""
-          width={1440}
-          height={900}
-          priority={true}
-          className="absolute h-full w-full object-cover opacity-50 select-none z-[0]"
-          draggable="false"
-          style={{ userSelect: 'none' }}
-        />
+    <section aria-labelledby="journal" className="px-[5vw] pt-14 lg:pt-[6vw]">
+      <div className="mb-8 flex flex-wrap items-center justify-between gap-5 lg:mb-10">
+        <h2 className="section-heading" id="journal">
+          Conoscere la pelle
+        </h2>
+        <Link href="/blog" className="section-link">
+          Vai al blog <ArrowRightIcon className="h-5 w-5" />
+        </Link>
       </div>
-
-      {/* Rassicurazioni */}
-      <div className="w-screen bg-gray-50 flex flex-col lg:flex-row items-center justify-center lg:divide-x divide-gray1-00 gap-12 lg:gap-2.5 px-5 py-12">
-        <div className="w-full flex flex-col items-center justify-center gap-5">
-          <img 
-            src="/img/icon/spedizioni.svg"
-            alt=""
-            className="w-12 h-12 opacity-50"
-          />
-          <p> Spedizione gratuita da 65€ </p>
-          <p className='opacity-50'> goditi la spedizione veloce, gratis in UE </p>
-        </div>
-        <div className="w-full flex flex-col items-center justify-center gap-5">
-          <img 
-            src="/img/icon/rimborsi.svg"
-            alt=""
-            className="w-12 h-12 opacity-50"
-          />
-          <p> Rimborso assistito </p>
-          <p className='opacity-50'> Se ti serve cambiare o rendere un acquisto </p>
-        </div>
-        <div className="w-full flex flex-col items-center justify-center gap-5">
-          <img 
-            src="/img/icon/made-in-italy.svg"
-            alt=""
-            className="w-12 h-12 opacity-50"
-          />
-          <p> 100% Made in Italy </p>
-          <p className='opacity-50'>  Progettati, formulati e prodotti in Italia </p>
-        </div>
-      </div>
-
-      {/* Products */}
-      <div className="flex flex-col gap-20 px-5 py-[120px]">
-        <div className="w-full flex flex-col items-center justify-center gap-20">
-          {/* title */}
-          <div className="flex flex-col gap-6 text-center">
-            <p className="text-title-4">
-              I nostri best seller:
-            </p>
-            <p className="opacity-70">
-              Acquista i nostri prodotti più amati
-            </p>
-          </div>
-
-          {/* rows prodcucts */}
-          <Suspense fallback={<ProductRowsSkeleton />}>
-            <ProductRows items={collections.slice(0, 8)} />
-          </Suspense>
-
-          <Link href="/search">
-            <button className="button-secondary-base">
-              Vedi tutti i prodotti
-            </button>
-          </Link>
-        </div>
-      </div>
-
-      {/* Image description */}
-      <ImageDescription 
-        subtitle={"Perchè scegliere Hevoluta?"}
-        title={"Offriamo cosmetici sicuri,"} 
-        description={"efficaci e innovativi che agiscono sulla pelle proteggendola e accompagnandola nel tempo a risolvere i cambiamenti che deve affrontare."} 
-        src="/img/background/background-2.jpg"
-        href="/search" 
-      />
-
-      {/* About our products */}
-      {/* <div className="flex flex-col gap-16 px-5 py-[120px]">
-        <div className="w-full lg:w-1/2 flex flex-col gap-8">
-          <p className="text-title-2">
-            Riguardo ai nostri prodotti
-          </p>
-          <p className="text-body-2 opacity-80">
-            Consideriamo l'innovazione di fondamentale importanza e ci impegniamo costantemente a costruire formule cosmetiche di alta qualità, e che abbiano un impatto reale sulla vita delle persone. Unisciti a noi nell'abbracciare questi principi.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-12 gap-2.5 bg-gray-50 border-y border-gray-200 divide-y lg:divide-x lg:divide-y-0 divide-gray-200">
-          <div className="col-span-12 lg:col-span-3 flex flex-col justify-center items-center gap-4 pb-8 lg:pb-10 py-10">
-            <p className="text-title-4">
-              Fondati nel
-            </p>
-            <p className="text-body-1 opacity-80">
-              Marzo 2021
-            </p>
-          </div>
-          <div className="col-span-12 lg:col-span-3 flex flex-col justify-center items-center gap-4 pb-8 lg:pb-10 py-10">
-            <p className="text-title-4">
-              10.000+
-            </p>
-            <p className="text-body-1 opacity-80">
-              Clienti soddisfatti
-            </p>
-          </div>
-          <div className="col-span-12 lg:col-span-3 flex flex-col justify-center items-center gap-4 pb-8 lg:pb-10 py-10">
-            <p className="text-title-4">
-              100+
-            </p>
-            <p className="text-body-1 opacity-80">
-              Prodotti sviluppati
-            </p>
-          </div>
-          <div className="col-span-12 lg:col-span-3 flex flex-col justify-center items-center gap-4 pb-8 lg:pb-10 py-10">
-            <p className="text-title-4">
-              100% Italiano
-            </p>
-            <p className="text-body-1 opacity-80">
-              Progettato, formulato e prodottto
-            </p>
-          </div>
-        </div>
-
-        <div className="flex flex-col lg:flex-row gap-5">
-          <div className="w-full lg:w-1/2 pr-12">
-            <p className="text-title-6">
-              Dedizione e passione nel formulare  prodotti di altissima qualità
-            </p>
-          </div>
-          <div className="w-full lg:w-1/2">
-            <p className="text-body-1_170 opacity-80">
-              Le nostre convinzioni vanno oltre l'estetica, riconoscendo che una formula eccezionale comprende funzionalità, esperienza della persona e attenzione meticolosa agli ingredienti. Con profonda cura e impegno inflessibile per l'eccellenza, il nostro team di esperti crea prodotti che sono funzionali allo scopo specifico prefissato.
-            </p>
-          </div>
-        </div>
-
-        <div className="flex flex-col lg:flex-row gap-5">
-          <div className="w-full lg:w-1/2">
-            <p className="text-title-6">
-              Scrivono di noi
-            </p>
-          </div>
-          <div className="w-full lg:w-1/2 flex items-center gap-5">
-            <div className="h-12 w-24 bg-gray-100"></div>
-            <div className="h-12 w-24 bg-gray-100"></div>
-            <div className="h-12 w-24 bg-gray-100"></div>
-            <div className="h-12 w-24 bg-gray-100"></div>
-            <div className="h-12 w-24 bg-gray-100"></div>
-          </div>
-        </div>
-      </div> */}
-
-      {/* divider */}
-      <Divider />
-
-      {/* Blog */}
-      <Suspense fallback={null}>
-        <div className="flex flex-col gap-20 px-5 py-[120px]">
-          <div className="w-full flex flex-col items-center justify-center gap-20">
-            {/* title */}
-            <p className="text-title-4 text-center">
-              Ultime ricerche
-            </p>
-
-            {/* 3 articles */}
-            <div className="w-full flex flex-col lg:flex-row gap-16 lg:gap-2.5">
-              <BlogCards 
-                arrayOfArticlesdividedBy3={arrayOfArticlesdividedBy3}
-                />
+      <div className="grid gap-8 md:grid-cols-3 md:gap-5">
+        {edges.map((article) => (
+          <Link
+            key={article.id}
+            href={`/blog/${article.handle}/${article.id.split('/').pop()}`}
+            className="group"
+          >
+            <div className="relative aspect-[1.55] overflow-hidden bg-mist">
+              <Image
+                src={article.image?.url || '/img/about/about-2.jpg'}
+                alt=""
+                fill
+                sizes="(min-width: 768px) 30vw, 90vw"
+                className="object-cover motion-safe:transition-transform motion-safe:group-hover:scale-105"
+              />
             </div>
-          </div>
-        </div>
-      </Suspense>
-
-      {/* divider */}
-      <Divider />
-    </>
+            <h3 className="text-title-5 mt-5 flex items-start justify-between gap-6 group-hover:text-ocean">
+              {article.title}
+              <ArrowUpRightIcon className="mt-1 h-5 w-5 shrink-0" />
+            </h3>
+          </Link>
+        ))}
+      </div>
+    </section>
   );
 }

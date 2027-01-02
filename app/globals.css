@@ -2,38 +2,34 @@
 @tailwind components;
 @tailwind utilities;
 
-@media (prefers-color-scheme: dark) {
-  html {
-    color-scheme: dark;
-  }
-}
-
 @supports (font: -apple-system-body) and (-webkit-appearance: none) {
   img[loading='lazy'] {
     clip-path: inset(0.6px);
   }
 }
 
-/* a,
-input,
-button {
-  @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:ring-offset-2 focus-visible:ring-offset-neutral-50 dark:focus-visible:ring-neutral-600 dark:focus-visible:ring-offset-neutral-900;
-} */
-
 html,
 body {
-  @apply overflow-x-hidden bg-white text-15 text-black selection:bg-sky-200;
+  @apply overflow-x-hidden bg-white text-ink selection:bg-sky-200;
+}
+
+body {
+  @apply text-15;
 }
 
 p {
-  letter-spacing: 0.2px;
-  line-height: 140%;
+  line-height: 1.55;
 }
 
-/* button */
 button {
-  @apply focus:outline-none active:scale-[0.97] active:outline-none disabled:cursor-not-allowed disabled:opacity-50;
+  @apply active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50;
 }
+
+:focus-visible {
+  outline: 2px solid #0075a7;
+  outline-offset: 4px;
+}
+
 /* no scale */
 .button-no-scale {
   @apply active:scale-100;
@@ -50,23 +46,33 @@ button {
 .button-icon {
   @apply flex items-center justify-center rounded-full bg-white px-2.5 py-2.5 text-black hover:bg-gray-100;
 }
-.button-primary-lg {
-  @apply bg-black px-8 py-[18px] tracking-wide text-white;
-}
-.button-primary-base {
-  @apply bg-black px-4 py-[12px] text-white;
-}
-.button-secondary-lg {
-  @apply bg-white px-8 py-[18px] text-black;
-}
+.button-primary-lg,
+.button-primary-base,
+.button-secondary-lg,
 .button-secondary-base {
-  @apply border border-black bg-white px-4 py-[12px] text-black;
+  @apply inline-flex items-center justify-center rounded-full text-center font-semibold transition-colors;
+}
+.button-primary-lg,
+.button-primary-base {
+  @apply bg-ink text-white hover:bg-ocean;
+}
+.button-secondary-lg,
+.button-secondary-base {
+  @apply border border-ink bg-white text-ink hover:border-ocean hover:bg-mist hover:text-ocean;
+}
+.button-primary-lg,
+.button-secondary-lg {
+  @apply gap-5 px-7 py-4;
+}
+.button-primary-base,
+.button-secondary-base {
+  @apply px-5 py-3;
 }
 .button-cips-product-inactive {
-  @apply text-body-1 cursor-pointer border-b border-transparent font-mono leading-['auto'] text-white opacity-50 hover:border-white;
+  @apply text-body-1 cursor-pointer border-b border-transparent font-medium leading-['auto'] text-white opacity-50 hover:border-white;
 }
 .button-cips-product-active {
-  @apply text-body-1 cursor-pointer border-b border-white font-mono leading-['auto'] text-white;
+  @apply text-body-1 cursor-pointer border-b border-white font-medium leading-['auto'] text-white;
 }
 .button-cips-menu-inactive {
   @apply rounded-full px-4  py-[12px] hover:bg-gray-100;
@@ -75,10 +81,10 @@ button {
   @apply rounded-full bg-gray-100 px-4 py-[12px];
 }
 .button-menu-cart {
-  @apply flex items-center justify-center gap-2 rounded-full bg-gray-100 px-4 py-2.5 text-13 tracking-[0.2px] text-black hover:bg-gray-200;
+  @apply flex h-11 items-center justify-center gap-1.5 rounded-full pl-1 text-13 font-semibold text-ink hover:text-ocean;
 }
 .button-menu {
-  @apply flex items-center justify-center gap-2 rounded-full bg-white px-4 py-2.5 text-15 tracking-[0.2px] text-black hover:bg-gray-100;
+  @apply inline-flex min-h-[44px] items-center gap-2 text-[14px] font-semibold text-ink hover:text-ocean;
 }
 .button-menu-dark {
   @apply flex items-center justify-center gap-2 bg-black px-4 py-2.5 text-15 tracking-[0.2px] text-white;
@@ -93,60 +99,48 @@ button {
   @apply flex h-7 w-7 items-center justify-center rounded-full border border-black hover:bg-gray-100;
 }
 
-/* font */
-.tiempos-font {
-  @apply font-tiempos-normal;
-  font-weight: 300;
+.eyebrow {
+  @apply flex items-center gap-3 text-[11px] font-bold uppercase tracking-[0.16em] text-ocean;
 }
-.tiempos-font-italic {
-  @apply font-tiempos-italic;
-  font-weight: 300;
+.eyebrow::before {
+  content: '';
+  @apply h-[2px] w-8 bg-sky-500;
+}
+.section-heading {
+  @apply text-[clamp(1.875rem,3.2vw,3.25rem)] font-medium leading-[1.14] tracking-[-0.035em];
+}
+.section-link {
+  @apply inline-flex items-center gap-3 border-b border-current pb-1 text-[14px] font-semibold hover:text-ocean;
 }
 
-/* texts */
 .text-title-1 {
-  @apply tiempos-font text-48 lg:text-70;
-  letter-spacing: 0.8px;
-  line-height: 120% !important;
+  @apply text-48 font-medium tracking-[-0.035em] lg:text-70;
+  line-height: 1.1;
 }
 .text-title-2 {
-  @apply tiempos-font text-32 lg:text-48;
-  letter-spacing: 0.8px;
+  @apply text-32 font-medium tracking-[-0.04em] lg:text-48;
+  line-height: 1.18;
 }
 .text-title-3 {
-  @apply tiempos-font text-26 font-light lg:text-32;
-  letter-spacing: 0.8px;
-  line-height: 150% !important;
+  @apply text-26 font-medium leading-tight tracking-[-0.035em] lg:text-32;
 }
-.text-title-4 {
-  @apply tiempos-font text-20 font-light lg:text-26;
-  line-height: 150% !important;
-  letter-spacing: 0.8px;
-}
+.text-title-4,
 .text-title-4_170 {
-  @apply tiempos-font text-20 font-light lg:text-26;
-  line-height: 170% !important;
-  letter-spacing: 0.8px;
+  @apply text-20 font-semibold leading-snug tracking-[-0.025em] lg:text-26;
 }
-.text-title-5 {
-  @apply tiempos-font text-17 font-light lg:text-20;
-  line-height: 170% !important;
-  letter-spacing: 0.6px;
-}
+.text-title-5,
 .text-title-5_190 {
-  @apply tiempos-font text-17 font-light lg:text-20;
-  line-height: 190% !important;
-  letter-spacing: 0.6px;
+  @apply text-17 font-semibold leading-snug tracking-[-0.02em] lg:text-20;
 }
 .text-title-6 {
-  @apply tiempos-font text-15 font-light lg:text-17;
-  line-height: 140% !important;
-  letter-spacing: 0.5px;
+  @apply text-15 font-semibold leading-snug lg:text-17;
 }
 .text-title-7 {
-  @apply tiempos-font text-15 font-light;
-  line-height: 140% !important;
-  letter-spacing: 0.5px;
+  @apply text-15 font-semibold leading-snug;
+}
+.text-title-4_170,
+.text-title-5_190 {
+  line-height: 1.65;
 }
 .text-body-1_3 {
   @apply text-12 tracking-[-0.1px];
@@ -187,15 +181,10 @@ button {
 
 /* gradient */
 .bg-gradient-gray {
-  @apply bg-gradient-to-b from-gray-100 to-transparent;
+  @apply bg-gradient-to-b from-mist to-white;
 }
 .bg-citation {
-  background: linear-gradient(
-    270deg,
-    rgba(241, 241, 242, 0) 0%,
-    rgba(241, 241, 242, 0.8) 48.71%,
-    rgba(241, 241, 242, 0) 100%
-  );
+  @apply bg-mist text-ink;
 }
 
 /* input */

@@ -47,7 +47,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       'gid://shopify/Article/',
       ''
     )}`,
-    lastModified: article.updatedAt
+    lastModified: article.publishedAt
   }));
 
   // chat

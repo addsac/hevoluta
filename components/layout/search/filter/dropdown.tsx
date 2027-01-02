@@ -10,7 +10,10 @@ import { FilterItem } from './item';
 export default function FilterItemDropdown({ list }: { list: ListItem[] }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const [active, setActive] = useState('Tutti');
+  const active =
+    list.find((item) =>
+      'path' in item ? pathname === item.path : searchParams.get('sort') === item.slug
+    )?.title ?? list[0]?.title;
   const [openSelect, setOpenSelect] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -25,42 +28,33 @@ export default function FilterItemDropdown({ list }: { list: ListItem[] }) {
     return () => window.removeEventListener('click', handleClickOutside);
   }, []);
 
-  useEffect(() => {
-    list.forEach((listItem: ListItem) => {
-      if (
-        ('path' in listItem && pathname === listItem.path) ||
-        ('slug' in listItem && searchParams.get('sort') === listItem.slug)
-      ) {
-        setActive(listItem.title);
-      }
-    });
-  }, [pathname, list, searchParams]);
-
   return (
-    <>
-      <div className="relative w-full lg:w-[320px]" ref={ref}>
-        <div
-          onClick={() => {
-            setOpenSelect(!openSelect);
-          }}
-          className="flex w-full items-center justify-between drop-base"
+    <div
+      className="relative w-full lg:w-[280px]"
+      ref={ref}
+      onKeyDown={(event) => {
+        if (event.key === 'Escape') setOpenSelect(false);
+      }}
+    >
+      <button
+        type="button"
+        aria-expanded={openSelect}
+        onClick={() => setOpenSelect(!openSelect)}
+        className="drop-base flex w-full items-center justify-between"
+      >
+        <span className="truncate">{active}</span>
+        <ChevronDownIcon className="mr-3 h-4 shrink-0" />
+      </button>
+      {openSelect && (
+        <ul
+          onClick={() => setOpenSelect(false)}
+          className="absolute z-10 mt-2 max-h-80 w-full overflow-y-auto border border-line bg-white p-4 shadow-md"
         >
-          <div>{active}</div>
-          <ChevronDownIcon className="h-4 mr-2" />
-        </div>
-        {openSelect && (
-          <div
-            onClick={() => {
-              setOpenSelect(false);
-            }}
-            className="absolute z-40 w-full bg-white border border-gray-200 p-2.5 py-4 shadow-md mt-2"
-          >
-            {list.map((item: ListItem, index) => (
-              <FilterItem key={index} item={item} index={index} />
-            ))}
-          </div>
-        )}
-      </div>
-      </>
+          {list.map((item, index) => (
+            <FilterItem key={item.title} item={item} index={index} />
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }

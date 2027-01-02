@@ -1,3 +1,5 @@
+import type { HOME_PRODUCT_HANDLES } from '../constants';
+
 export type Maybe<T> = T | null;
 
 export type Connection<T> = {
@@ -85,6 +87,14 @@ export type Product = Omit<ShopifyProduct, 'variants' | 'images'> & {
   images: Image[];
 };
 
+export type ProductDetailFields = {
+  metafields: ({ key: string; value: string } | null)[];
+  description: string;
+  seo: SEO;
+};
+
+export type FooterProduct = Pick<Product, 'handle' | 'title'>;
+
 export type ProductOption = {
   id: string;
   name: string;
@@ -136,7 +146,6 @@ export type ShopifyProduct = {
   handle: string;
   availableForSale: boolean;
   title: string;
-  description: string;
   descriptionHtml: string;
   options: ProductOption[];
   priceRange: {
@@ -146,7 +155,7 @@ export type ShopifyProduct = {
   variants: Connection<ProductVariant>;
   featuredImage: Image;
   images: Connection<Image>;
-  seo: SEO;
+  collections: Connection<Pick<ShopifyCollection, 'handle' | 'title'> & { id: string }>;
   tags: string[];
   updatedAt: string;
 };
@@ -530,11 +539,9 @@ export type ShopifyBlogOperation = {
 }
 
 export type ShopifyArticles = {
-  data: {
-    pageInfo: PageInfo;
-    edges: Connection<ShopifyArticle>;
-  };
-}
+  pageInfo: PageInfo;
+  edges: ShopifyArticle[];
+};
 
 export type ShopifyArticle = {
   id: string;
@@ -542,33 +549,35 @@ export type ShopifyArticle = {
   image: Image;
   handle: string;
   tags: string[];
+  publishedAt: string;
+};
+
+export type ShopifyArticleDetails = ShopifyArticle & {
   authorV2: {
-    email: string,
-    name: string
-  }
-  content: string,
-  contentHtml: HTMLElement,
-  exerp: string,
-  excerptHtml: HTMLElement,
-  seo: SEO;
-  publishedAt: Date;
-}
+    name: string;
+  };
+  content: string;
+  contentHtml: string;
+  excerpt: string;
+};
 
 export type ShopifyArticlesOperation = {
   data: {
-    articles: Connection<ShopifyArticle>;
+    articles: Connection<ShopifyArticle> & { pageInfo: PageInfo };
   };
   variables: {
-    first: number;
+    first?: number;
+    last?: number;
     query: string;
     after?: string;
+    before?: string;
     reverse?: boolean;
     sortKey?: string;
   };
 }
 
 export type ShopifyArticleOperation = {
-  data: { node: ShopifyArticle };
+  data: { node: ShopifyArticleDetails | null };
   variables: { id: string };
 }
 
@@ -584,7 +593,7 @@ export type ShopifyPagesOperation = {
 };
 
 export type ShopifyProductOperation = {
-  data: { product: ShopifyProduct };
+  data: { product: (ShopifyProduct & ProductDetailFields) | null };
   variables: {
     handle: string;
   };
@@ -604,10 +613,26 @@ export type ShopifyProductsOperation = {
     products: Connection<ShopifyProduct>;
   };
   variables: {
+    first: number;
     query?: string;
     reverse?: boolean;
     sortKey?: string;
   };
+};
+
+export type ShopifyHomeProductsOperation = {
+  data: { bestSellers: Connection<ShopifyProduct> } & Record<
+    keyof typeof HOME_PRODUCT_HANDLES,
+    ShopifyProduct | null
+  >;
+  variables: { query: string } & typeof HOME_PRODUCT_HANDLES;
+};
+
+export type ShopifyFooterProductsOperation = {
+  data: {
+    products: Connection<FooterProduct & Pick<Product, 'tags'>>;
+  };
+  variables: { query: string };
 };
 
 export type RegisterLoginType = 'login' | 'register'

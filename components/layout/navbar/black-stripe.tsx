@@ -1,197 +1,74 @@
 'use client';
 
+import { ChevronLeftIcon, ChevronRightIcon } from '@heroicons/react/24/outline';
+import { ShopifyMetaobject } from 'lib/shopify/types';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import 'swiper/css';
-import 'swiper/css/grid';
-import 'swiper/css/pagination';
-import { Autoplay, Navigation } from 'swiper/modules';
-import { Swiper, SwiperSlide } from 'swiper/react';
 
-export default function BlackStripe({ announcements }: { announcements: any }) {
-  const goToNewsletterForm = () => {
-    const input = document.getElementById('email-newsletter')
-    setTimeout(() => input?.focus(), 100)
-  }
-
-  const [array, setArray] = useState([])
-  const [deliveryAnnouncement, setDeliveryAnnouncement] = useState(null)
-  const [chatAnnouncement, setChatAnnouncement] = useState(null)
-
-  const findFirstDeliveryAndChatAnnouncements = (array) => {
-    array.map((announcement) => {
-      if (announcement.target === 'delivery') {
-        setDeliveryAnnouncement(announcement)
-        return
-      }
-    })
-
-    array.map((announcement) => {
-      if (announcement.target === 'link' && announcement.link === 'https://www.hevoluta.com/chat') {
-        setChatAnnouncement(announcement)
-        return
-      }
-    })
-  }
+export default function BlackStripe({ announcements }: { announcements: ShopifyMetaobject[] }) {
+  const [index, setIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const items = announcements
+    .map(({ fields }) => Object.fromEntries(fields.map(({ key, value }) => [key, value])))
+    .filter((item) => item.testo);
+  const count = items.length;
 
   useEffect(() => {
-    const array = []
-    // mapping announcements and adding prop type to each announcement
-    // can be: 'text', 'link', 'newsletter', 'delivery'
-    announcements.map((announcement) => {
-      let target = 'text' // default
+    if (paused || count < 2 || window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+      return;
+    const timer = window.setInterval(() => setIndex((i) => (i + 1) % count), 8000);
+    return () => window.clearInterval(timer);
+  }, [paused, count]);
 
-      announcement.fields.map((field) => {
-        if (field.key === 'link' && field.value !== '') {
-          target = 'link'
-        }
-        else if (field.key === 'target' && field.value === 'Newsletter') {
-          target = 'newsletter'
-        }
-        else if (field.key === 'target' && field.value === 'Delivery') {
-          target = 'delivery'
-        }
-      })
-
-      // formatting the announcement
-      const text = announcement.fields.map((field) => {
-        if (field.key === 'testo') {
-          return field
-        }
-      }).filter((field) => field !== undefined)[0]?.value || ''
-
-      const link = announcement.fields.map((field) => {
-        if (field.key === 'link') {
-          return field
-        }
-      }).filter((field) => field !== undefined)[0]?.value || ''
-
-      const newsletter = announcement.fields.map((field) => {
-        if (field.key === 'Newsletter') {
-          return field
-        }
-      }).filter((field) => field !== undefined)[0]?.value || ''
-
-      // adding announcement to array
-      array.push({
-        id: announcement.id,
-        text,
-        link,
-        newsletter,
-        target: target,
-      })
-    })
-
-    // setting announcements to array
-    setArray(array)
-    findFirstDeliveryAndChatAnnouncements(array)
-  }, [])
+  if (!count) return null;
+  const item = items[index % count];
 
   return (
-    <>
-      {/* black stripe - mobile */}
-      <div className="w-full max-w-full flex-nowrap items-center justify-between gap-10 overflow-x-auto bg-black px-5 py-1.5 text-white lg:hidden">
-        <Swiper
-          slidesPerView={1}
-          spaceBetween={10}
-          modules={[Autoplay]}
-          autoplay={{
-            delay: 8000,
-            disableOnInteraction: false
-          }}
-          className="mySwiper text-center"
-          style={{
-            width: '100%',
-            height: '100%',
-            marginLeft: 'auto',
-            marginRight: 'auto'
-          }}
+    <div
+      className="min-h-9 flex items-center justify-center bg-ink px-1 text-center text-[11px] font-medium tracking-wide text-white sm:text-12"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onFocus={() => setPaused(true)}
+      onBlur={() => setPaused(false)}
+    >
+      {count > 1 && (
+        <button
+          aria-label="Annuncio precedente"
+          className="grid h-9 w-9 place-items-center"
+          onClick={() => setIndex((index + count - 1) % count)}
         >
-          {array.map((announcement) => (
-            <SwiperSlide>
-              {(announcement.target === 'text' || announcement.target === 'delivery') && (
-                <button className="whitespace-nowrap font-mono text-12 font-medium">
-                  {announcement.text}
-                </button>
-              )}
-              {announcement.target === 'link' && (
-                <Link 
-                  href={announcement.link} 
-                  className="whitespace-nowrap font-mono text-12 font-medium hover:underline"
-                >
-                    {announcement.text}
-                </Link>
-              )}
-              {announcement.target === 'newsletter' && (
-                <button 
-                  className='whitespace-nowrap font-mono text-12 font-medium hover:underline'
-                  onClick={() => goToNewsletterForm()}
-                >
-                  {announcement.text}
-                </button>
-              )}
-            </SwiperSlide>
-          ))}
-        </Swiper>
-      </div>
-
-      {/* black stripe - desktop */}
-      <div className="hidden lg:flex items-center justify-center gap-2.5 bg-black px-5 py-1.5 text-white">
-        {/* slider go back button */}
-        <button className="swiper-button-prev-announcement-bar text-white">
-          <svg width="20" height="20" fill="none" viewBox="0 0 24 24">
-            <path stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M13.25 8.75L9.75 12L13.25 15.25"></path>
-          </svg>
+          <ChevronLeftIcon className="h-4 w-4" />
         </button>
-
-        <Swiper
-          slidesPerView={1}
-          spaceBetween={0}
-          modules={[Autoplay, Navigation]}
-          autoplay={{
-            delay: 5000,
-            disableOnInteraction: false
-          }}
-          navigation={{
-            nextEl: '.swiper-button-next-announcement-bar',
-            prevEl: '.swiper-button-prev-announcement-bar',
-          }}
-          className="mySwiper text-center"
+      )}
+      <div className="w-[min(23rem,76vw)] py-1">
+        {item.link ? (
+          <Link className="hover:underline" href={item.link}>
+            {item.testo}
+          </Link>
+        ) : item.target === 'Newsletter' ? (
+          <button
+            className="hover:underline"
+            onClick={() => document.getElementById('email-newsletter')?.focus()}
+          >
+            {item.testo}
+          </button>
+        ) : item.target === 'Delivery' ? (
+          <Link className="hover:underline" href="/policy/delivery">
+            {item.testo}
+          </Link>
+        ) : (
+          item.testo
+        )}
+      </div>
+      {count > 1 && (
+        <button
+          aria-label="Annuncio successivo"
+          className="grid h-9 w-9 place-items-center"
+          onClick={() => setIndex((index + 1) % count)}
         >
-          {array.map((announcement) => (
-            <SwiperSlide>
-              {(announcement.target === 'text' || announcement.target === 'delivery') && (
-                <button className="whitespace-nowrap font-mono text-12 font-medium">
-                  {announcement.text}
-                </button>
-              )}
-              {announcement.target === 'link' && (
-                <Link 
-                  href={announcement.link} 
-                  className="whitespace-nowrap font-mono text-12 font-medium hover:underline"
-                >
-                    {announcement.text}
-                </Link>
-              )}
-              {announcement.target === 'newsletter' && (
-                <button 
-                  className='whitespace-nowrap font-mono text-12 font-medium hover:underline'
-                  onClick={() => goToNewsletterForm()}
-                >
-                  {announcement.text}
-                </button>
-              )}
-            </SwiperSlide>
-          ))}
-        </Swiper>
-
-        {/* slider go next button */}
-        <button className="swiper-button-next-announcement-bar text-white">
-          <svg width="20" height="20" fill="none" viewBox="0 0 24 24">
-            <path stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M10.75 8.75L14.25 12L10.75 15.25"></path>
-          </svg>
+          <ChevronRightIcon className="h-4 w-4" />
         </button>
-      </div>
-    </>
+      )}
+    </div>
   );
 }

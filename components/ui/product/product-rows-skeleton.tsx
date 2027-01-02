@@ -1,22 +1,9 @@
-export default function ProductRowsSkeleton({
-  rows = 3,
-  itemsPerRow = 2
-}: {
-  rows?: number;
-  itemsPerRow?: number;
-}) {
+export default function ProductRowsSkeleton() {
   return (
-    <>
-        {Array(rows).map((row, index) => (
-            <div
-                key={'product-row-skeleton-' + index}
-                className="flex w-full flex-col gap-16 lg:flex-row lg:gap-2.5"
-            >
-                {Array(itemsPerRow).map((item, index2) => (
-                    <div className="w-full h-[300px] lg:h-[400px] bg-gradient-gray"></div>
-                ))}
-            </div>
-        ))}
-    </>
-  )
+    <div aria-hidden="true" className="grid grid-cols-2 gap-3 md:gap-5 lg:grid-cols-4">
+      {[1, 2, 3, 4].map((id) => (
+        <div key={id} className="aspect-square bg-mist motion-safe:animate-pulse" />
+      ))}
+    </div>
+  );
 }

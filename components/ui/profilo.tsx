@@ -1,5 +1,6 @@
 'use client';
 
+import { UserIcon } from '@heroicons/react/24/outline';
 import { AnimatePresence } from 'framer-motion';
 import { deleteCookie } from 'lib/cookie';
 import { ShopifyCustomer } from 'lib/shopify/types';
@@ -91,18 +92,23 @@ export default function Profilo({
         `}
           onClick={() => openModal()}
         >
+          {theme === 'white' && <UserIcon className="h-5 w-5" />}
           Bentornato {customer.firstName}
         </button>
       </div>
 
       <div className="lg:hidden">
         {theme === 'text' ? (
-          <button onClick={() => openModal()} className="button-text" aria-label="Profile" >
+          <button onClick={() => openModal()} className="button-text" aria-label="Profile">
             Bentornato {customer.firstName}
           </button>
         ) : (
-          <button onClick={() => openModal()} className="button-icon" aria-label="Profile" >
-            <img src="/img/icon/user.svg" alt="" className="h-auto w-6" />
+          <button
+            onClick={() => openModal()}
+            className="grid h-11 w-9 place-items-center"
+            aria-label="Profile"
+          >
+            <UserIcon className="h-[21px] w-[21px]" />
           </button>
         )}
       </div>

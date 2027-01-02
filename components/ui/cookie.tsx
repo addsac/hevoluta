@@ -103,8 +103,9 @@ export default function Cookie() {
     if (cookieSearchParam === 'open-modal') {
       openModalChooseCookie();
 
-      // clean the route params
-      window.history.replaceState({}, '', window.location.pathname);
+      const url = new URL(window.location.href);
+      url.searchParams.delete('cookie');
+      window.history.replaceState(window.history.state, '', url);
     }
   }, [cookieSearchParam]);
 
@@ -120,9 +121,9 @@ export default function Cookie() {
                 <p className="text-13 opacity-50">
                   Quando navighi il nostro sito, questo può usare cookie per raccogliere
                   informazioni nel tuo browser, relative a te o alle tue preferenze. Queste servono
-                  a personalizzare l'esperienza del nostro sito. Rispettiamo la tua privacy, quindi
+                  a personalizzare l’esperienza del nostro sito. Rispettiamo la tua privacy, quindi
                   puoi scegliere di non accettare alcuni cookie.
-                  <Link href="/policy" className="inline">
+                  <Link href="/policy/privacy" className="inline">
                     Leggi la policy
                   </Link>
                 </p>
@@ -304,7 +305,7 @@ export default function Cookie() {
               </div>
             </div>
 
-            <div className="mt-5 flex gap-5">
+            <div className="mt-5 flex flex-wrap gap-2 max-[380px]:[&>button]:w-full">
               <button onClick={() => acceptAllCookie()} className="button-secondary-base">
                 Accetta tutto
               </button>
@@ -317,7 +318,7 @@ export default function Cookie() {
       </AnimatePresence>
 
       {isOpen && (
-        <div className="fixed bottom-5 left-5 z-10 h-auto w-[calc(100vw-40px)] border border-black bg-white p-5 lg:w-[400px]">
+        <div className="fixed bottom-5 left-5 z-[9] h-auto w-[calc(100vw-40px)] rounded-2xl border border-line bg-white p-5 text-[14px] shadow-lg lg:w-[400px]">
           <p>
             <Balancer>
               Questo sito utilizza i cookie per fini di funzionalità del sito e altri servizi terzi,
@@ -325,7 +326,7 @@ export default function Cookie() {
             </Balancer>
           </p>
 
-          <div className="mt-5 flex gap-5">
+          <div className="mt-5 flex flex-wrap gap-2 max-[380px]:[&>button]:w-full">
             <button className="button-secondary-base" onClick={() => openModalChooseCookie()}>
               Personalizza
             </button>

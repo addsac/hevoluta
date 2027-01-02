@@ -3,8 +3,6 @@
 import clsx from 'clsx';
 import { addItem } from 'components/cart/actions';
 import LoadingDots from 'components/loading-dots';
-import { ProductVariant } from 'lib/shopify/types';
-import { useSearchParams } from 'next/navigation';
 import { useFormState, useFormStatus } from 'react-dom';
 
 function SubmitButton({
@@ -17,29 +15,20 @@ function SubmitButton({
   closeModalOnAddToCart?: () => void;
 }) {
   const { pending } = useFormStatus();
-  const buttonClasses =
-    'relative flex items-center justify-center gap-4 w-full button-primary-lg';
+  const buttonClasses = 'relative flex items-center justify-center gap-4 w-full button-primary-lg';
   const disabledClasses = 'cursor-not-allowed';
 
   if (!availableForSale) {
     return (
-      <button aria-disabled className={clsx(buttonClasses, disabledClasses)}>
-        Il prodotto è sold out.
+      <button disabled className={clsx(buttonClasses, disabledClasses)}>
+        Prodotto esaurito
       </button>
     );
   }
 
   if (!selectedVariantId) {
     return (
-      <button
-        aria-label="Please select an option"
-        aria-disabled
-        className={clsx(buttonClasses, disabledClasses)}
-        disabled
-      >
-        {/* <div className="absolute left-0 ml-4">
-          <PlusIcon className="h-5" />
-        </div> */}
+      <button className={clsx(buttonClasses, disabledClasses)} disabled>
         Scegli un formato
       </button>
     );
@@ -48,14 +37,10 @@ function SubmitButton({
   return (
     <button
       onClick={(e: React.FormEvent<HTMLButtonElement>) => {
-        if(closeModalOnAddToCart) setTimeout(() => closeModalOnAddToCart(), 800) // closing moadal if addToCart is on ModalRapidAddToCart
+        if (closeModalOnAddToCart) setTimeout(() => closeModalOnAddToCart(), 800);
         if (pending) e.preventDefault();
       }}
-      aria-label="Add to cart"
-      aria-disabled={pending}
-      className={clsx(buttonClasses, {
-        disabledClasses: pending
-      })}
+      className={clsx(buttonClasses, pending && disabledClasses)}
       disabled={pending}
     >
       <div className="absolute left-0 ml-4">
@@ -67,28 +52,24 @@ function SubmitButton({
 }
 
 export function AddToCart({
-  variants,
+  selectedVariantId,
   availableForSale,
   closeModalOnAddToCart
 }: {
-  variants: ProductVariant[];
+  selectedVariantId: string | undefined;
   availableForSale: boolean;
   closeModalOnAddToCart?: () => void;
 }) {
   const [message, formAction] = useFormState(addItem, null);
-  const searchParams = useSearchParams();
-  const defaultVariantId = variants.length === 1 ? variants[0]?.id : undefined;
-  const variant = variants.find((variant: ProductVariant) =>
-    variant.selectedOptions.every(
-      (option) => option.value === searchParams.get(option.name.toLowerCase())
-    )
-  );
-  const selectedVariantId = variant?.id || defaultVariantId;
   const actionWithVariant = formAction.bind(null, selectedVariantId);
 
   return (
     <form action={actionWithVariant}>
-      <SubmitButton availableForSale={availableForSale} selectedVariantId={selectedVariantId} closeModalOnAddToCart={closeModalOnAddToCart} />
+      <SubmitButton
+        availableForSale={availableForSale}
+        selectedVariantId={selectedVariantId}
+        closeModalOnAddToCart={closeModalOnAddToCart}
+      />
       <p aria-live="polite" className="sr-only" role="status">
         {message}
       </p>

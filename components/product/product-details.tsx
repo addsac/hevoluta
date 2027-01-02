@@ -1,121 +1,67 @@
-'use client';
+import { ArrowUpRightIcon, ChevronDownIcon, PlusIcon } from '@heroicons/react/24/outline';
+import Link from 'next/link';
 
-import { AnimatePresence, motion } from 'framer-motion';
-import { useState } from 'react';
+export default function ProductDetails({ story }: { story?: string }) {
+  const text = story?.replace(/\r\n?/g, '\n').trim();
+  if (!text) return null;
 
-function parseFaqContent(value: string) {
-  const normalized = value.replace(/\r\n/g, '\n').trim();
-  if (!normalized) return [];
+  // This field contains either an editorial story or numbered questions (1. or 1)).
+  // Keep the entire original text if it doesn't follow the question/answer format.
+  const blocks = text.split(/\n(?=\d+[.)]\s+[^\n]+\?\s*\n)/);
+  const isFaq = blocks.every((block) => /^\d+[.)]\s+[^\n]+\?\s*\n\s*\S/.test(block));
 
-  const questionBlocks = normalized
-    .split(/\n(?=\d+\.\s)/)
-    .map((block) => block.trim())
-    .filter(Boolean);
-
-  return questionBlocks
-    .map((block) => {
-      const match = block.match(/^(\d+\.\s*[^\n]+)\n?([\s\S]*)$/);
-      if (!match) return null;
-
-      const question = match[1].trim();
-      const answer = match[2].trim();
-      return { question, answer };
-    })
-    .filter((item): item is { question: string; answer: string } => Boolean(item));
-}
-
-export default function ProductDetails({ product = null }: { product: any }) {
-  const [openText, setOpenText] = useState(0);
-  const faqValue = product?.metafields.find((metafield: any) => metafield?.key == 'storia')?.value?.trim() ?? '';
-  const faqItems = parseFaqContent(faqValue);
+  const questions =
+    isFaq &&
+    blocks.map((block, index) => {
+      const start = block.indexOf('\n');
+      const question = block.slice(0, start).replace(/^\d+[.)]\s+/, '');
+      return (
+        <details key={index} className="group/question">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-6 py-6 font-medium hover:text-sky-200 focus-visible:outline-sky-200 lg:text-17 [&::-webkit-details-marker]:hidden">
+            {question}
+            <PlusIcon className="h-5 w-5 shrink-0 text-sky-200 group-open/question:rotate-45 motion-safe:transition-transform" />
+          </summary>
+          <p className="max-w-prose whitespace-pre-line pb-7 leading-relaxed text-sky-50/90 motion-safe:animate-fadeIn">
+            {block.slice(start).trim()}
+          </p>
+        </details>
+      );
+    });
 
   return (
-    <div className="w-screen flex gap-2.5 bg-black px-5 py-[120px]">
-      <div className="hidden lg:flex w-2/12 flex-col gap-16"></div>
-      <div className="w-full lg:w-8/12 flex flex-col gap-16 lg:gap-20">
-        <div className="flex flex-wrap gap-x-8 gap-y-6">
-          <button
-            className={`${
-              openText == 0 ? 'button-cips-product-active' : 'button-cips-product-inactive'
-            }`}
-            onClick={() => setOpenText(0)}
-          >
-            Domande frequenti
-          </button>
-          <button
-            className={`${
-              openText == 1 ? 'button-cips-product-active' : 'button-cips-product-inactive'
-            }`}
-            onClick={() => setOpenText(1)}
-          >
-            A chi è rivolto
-          </button>
-          <button
-            className={`${
-              openText == 2 ? 'button-cips-product-active' : 'button-cips-product-inactive'
-            }`}
-            onClick={() => setOpenText(2)}
-          >
-            Cura e mantenimento
-          </button>
-        </div>
-
-        <AnimatePresence mode="popLayout">
-          {openText == 0 && (
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ ease: 'linear', duration: 0.2 }}
-              className="lg:pr-20"
-            >
-              {faqItems.length > 0 ? (
-                <div className="flex flex-col gap-8">
-                  {faqItems.map((item, index) => (
-                    <div key={`${item.question}-${index}`} className="flex flex-col gap-2">
-                      <p className="text-title-6 lg:text-body-2 text-white">{item.question}</p>
-                      <p className="text-title-6 lg:text-body-2 text-white opacity-[0.6] whitespace-pre-line">
-                        {item.answer}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <p className="text-title-6 lg:text-body-2 text-white whitespace-pre-line">{faqValue}</p>
-              )}
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        <AnimatePresence mode="popLayout">
-          {openText == 1 && (
-            <motion.p
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ ease: 'linear', duration: 0.2 }}
-              className="text-title-6 lg:text-body-2 text-white lg:pr-20 whitespace-pre-line"
-            >
-              {product?.metafields.find((metafield: any) => metafield?.key == 'indicazioni_prodotto')?.value?.trim()}
-            </motion.p>
-          )}
-        </AnimatePresence>
-
-        <AnimatePresence mode="popLayout">
-          {openText == 2 && (
-            <motion.p
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ ease: 'linear', duration: 0.2 }}
-              className="text-title-6 lg:text-body-2 text-white lg:pr-20 whitespace-pre-line"
-            >
-              {product?.metafields.find((metafield: any) => metafield?.key == 'cura_e_mantenimento')?.value?.trim()}
-            </motion.p>
-          )}
-        </AnimatePresence>
+    <section
+      className="grid gap-8 bg-ink px-[5vw] py-14 text-white lg:grid-cols-[1fr_2fr] lg:gap-[6vw] lg:py-[6vw]"
+      aria-labelledby="product-details"
+    >
+      <div>
+        <h2 className="section-heading" id="product-details">
+          {isFaq ? 'Domande frequenti' : 'La storia del prodotto'}
+        </h2>
+        <Link href="/chat" className="section-link mt-6 hover:!text-sky-200">
+          Chatta con noi <ArrowUpRightIcon className="h-4 w-4" />
+        </Link>
       </div>
-      <div className="hidden lg:flex w-2/12 flex-col gap-16"></div>
-    </div>
+      {questions ? (
+        <div className="divide-y divide-white/25 border-y border-white/25">
+          {questions.slice(0, 5)}
+          {questions.length > 5 && (
+            <details className="group/more">
+              <summary className="flex cursor-pointer list-none items-center gap-3 py-6 font-semibold text-sky-200 focus-visible:outline-sky-200 [&::-webkit-details-marker]:hidden">
+                <span className="group-open/more:hidden">
+                  Tutte le domande ({questions.length})
+                </span>
+                <span className="hidden group-open/more:inline">Mostra meno</span>
+                <ChevronDownIcon className="h-4 w-4 group-open/more:rotate-180" />
+              </summary>
+              <div className="divide-y divide-white/25 border-t border-white/25">
+                {questions.slice(5)}
+              </div>
+            </details>
+          )}
+        </div>
+      ) : (
+        <p className="max-w-prose whitespace-pre-line leading-relaxed text-sky-50/90">{text}</p>
+      )}
+    </section>
   );
 }

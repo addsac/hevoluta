@@ -1,0 +1,277 @@
+.hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: #eaf6ff;
+}
+
+.copy {
+  width: 52%;
+  padding: clamp(44px, 4.7vw, 98px) 0 clamp(104px, 8.6vw, 160px) 5vw;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: clamp(480px, 40vw, 740px);
+}
+
+.title {
+  margin-top: clamp(20px, 1.8vw, 38px);
+  font-size: min(4.75vw, 6rem);
+  font-weight: 450;
+  letter-spacing: -0.045em;
+  word-spacing: 0.045em;
+  line-height: 1.095;
+}
+
+.description {
+  @apply text-slateblue;
+  font-size: clamp(16px, 1.26vw, 21px);
+  line-height: 1.58;
+  margin-top: clamp(18px, 1.7vw, 36px);
+  max-width: 27em;
+  text-wrap: balance;
+}
+
+.scene {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+
+.texture,
+.photo {
+  position: absolute;
+  inset: 0;
+}
+
+.photo {
+  left: 43%;
+  mask-image: linear-gradient(90deg, transparent, black 35%);
+}
+
+.photo img {
+  object-position: center 40%;
+}
+
+.pair {
+  position: absolute;
+  top: 50%;
+  left: 73%;
+  height: min(100%, 53vw);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+}
+
+.product {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  outline: none;
+}
+
+.bottle {
+  position: absolute;
+  inset: 0;
+  transform: rotate(var(--angle));
+  filter: drop-shadow(4px 8px 4px #1e527039) drop-shadow(16px 21px 13px #22568050);
+}
+
+.cream {
+  --angle: 13deg;
+  left: 38%;
+  top: 46%;
+  height: 105%;
+  aspect-ratio: 0.22;
+}
+
+.serum {
+  --angle: 17deg;
+  left: 64%;
+  top: 58%;
+  height: 88%;
+  aspect-ratio: 0.229;
+}
+
+/* The catalogue photo shows both sides. Frame the front label inside the narrow bottle. */
+.serum img {
+  object-position: 34.8% center;
+}
+
+.marker {
+  @apply flex items-center justify-center rounded-full bg-white text-ink;
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  top: 40%;
+  border: 1px solid #fff;
+  box-shadow:
+    0 0 0 6px #ffffff65,
+    0 3px 14px #215e7926;
+}
+
+.cream .marker {
+  right: 123%;
+}
+
+.serum .marker {
+  top: 65%;
+  left: 130%;
+}
+
+.caption {
+  position: absolute;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 8px 14px;
+  border-radius: 24px;
+  background: white;
+  color: #162f40;
+  box-shadow: 0 4px 16px #215e7926;
+  bottom: calc(100% + 15px);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.cream .caption {
+  right: 0;
+}
+
+.serum .caption {
+  right: max(-74px, -4vw);
+}
+
+.product:focus-visible .marker {
+  outline: 2px solid #0075a7;
+  outline-offset: 6px;
+}
+
+.product:focus-visible .caption {
+  opacity: 1;
+}
+
+.controls {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  left: 5vw;
+  bottom: clamp(24px, 2.4vw, 48px);
+}
+
+.arrow {
+  @apply grid h-11 w-11 place-items-center rounded-full border border-ink/30 hover:border-ink hover:bg-ink hover:text-white;
+}
+
+@media (hover: hover) {
+  .product:hover .caption {
+    opacity: 1;
+  }
+  .product:hover .marker {
+    @apply border-ink bg-ink text-white;
+  }
+  .product:hover .bottle {
+    transform: translateY(-2%) rotate(var(--angle));
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bottle {
+    transition: transform 450ms cubic-bezier(0.17, 0.8, 0.24, 1);
+  }
+  .arrow,
+  .marker,
+  .caption {
+    transition:
+      background-color 200ms,
+      color 200ms,
+      opacity 200ms;
+  }
+  .scene {
+    animation: reveal 440ms ease-out;
+  }
+  @keyframes reveal {
+    from {
+      opacity: 0.3;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}
+
+@media (max-width: 1199px) {
+  .description {
+    min-height: 4.74em;
+  }
+  .texture {
+    mask-image: linear-gradient(90deg, transparent 40%, black 57%);
+  }
+  .cream .caption {
+    right: auto;
+    left: -42px;
+  }
+}
+
+@media (max-width: 767px) {
+  .copy {
+    width: 100%;
+    padding: 34px 5vw 0;
+    min-height: auto;
+  }
+  .title {
+    font-size: clamp(1.75rem, 9.4vw, 3.8rem);
+  }
+  .description {
+    margin-top: 16px;
+  }
+  .scene {
+    position: relative;
+    height: clamp(310px, 93vw, 440px);
+  }
+  .photo,
+  .texture {
+    inset: -12px 0 0;
+    mask-image: linear-gradient(transparent, black 27%);
+  }
+  .texture img {
+    object-position: 92% center;
+  }
+  .pair {
+    height: min(94%, 86vw);
+    left: 51%;
+    top: 47%;
+  }
+  .marker {
+    width: 40px;
+    height: 40px;
+    box-shadow:
+      0 0 0 4px #ffffff65,
+      0 2px 6px #215e7926;
+  }
+  .cream .caption {
+    right: auto;
+    left: -20px;
+  }
+  .serum .caption {
+    right: -20px;
+  }
+  .controls {
+    bottom: 14px;
+  }
+  .controls > div {
+    display: none;
+  }
+  .arrow {
+    @apply border-transparent bg-white/90;
+  }
+}
+
+@media (max-width: 365px) {
+  .controls {
+    gap: 4px;
+  }
+  .arrow {
+    width: 40px;
+    height: 40px;
+  }
+}

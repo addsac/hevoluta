@@ -1,207 +1,101 @@
-'use client'
+'use client';
 
-import Price from 'components/price'
-import { Gallery } from 'components/product/gallery'
-import { ProductDescription } from 'components/product/product-description'
-import { AnimatePresence, motion } from 'framer-motion'
-import { Image } from 'lib/shopify/types'
-import Link from 'next/link'
-import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-import { Suspense, useEffect, useState } from 'react'
-import ModalCenter from '../modal-center'
+import { PlusIcon } from '@heroicons/react/24/outline';
+import { productImageLoader } from 'components/product/image-loader';
+import Price from 'components/price';
+import { Product } from 'lib/shopify/types';
+import dynamic from 'next/dynamic';
+import Image from 'next/image';
+import Link from 'next/link';
+import { useState } from 'react';
 
-export default function ProductCard({ item = null } : { item: any }) {
-    const router = useRouter()
-    const pathname = usePathname()
-    const searchParams = useSearchParams()
+const QuickShop = dynamic(() => import('./quick-shop'));
 
-    const [isHovered, setIsHovered] = useState(false)
-    const [infoVisibleMobile, setInfoVisibleMobile] = useState(false)
+export default function ProductCard({
+  item,
+  displayTitle,
+  step
+}: {
+  item: Product;
+  displayTitle?: string;
+  step?: string;
+}) {
+  const [isOpen, setOpen] = useState(false);
+  const [preview, setPreview] = useState(false);
+  const [image, alternate] = item.images;
+  const price = item.priceRange.minVariantPrice;
+  const compareAtPrice = item.variants.find((variant) => variant.price.amount === price.amount)
+    ?.compareAtPrice;
+  const hasDiscount = Number(compareAtPrice?.amount) > Number(price.amount);
+  const collections = item.collections?.edges.map(({ node }) => node.title).join(' · ');
 
-    const rightPrice = {
-        amount: item.priceRange.minVariantPrice.amount,
-        currencyCode: item.priceRange.minVariantPrice.currencyCode
-    }
-    const compareAtPrice = {
-        amount: item.variants[0].compareAtPrice?.amount,
-        currencyCode: item.variants[0].compareAtPrice?.currencyCode
-    }
-
-    // modal add to cart rapid - mobile
-    const [modalRapidAddToCart, setModalRapidAddToCart] = useState(false)
-
-    useEffect(() => {
-        if(modalRapidAddToCart) return // do nothing if modal is open to save memory, i'm joking, just to avoid the code below to run
-
-        // remove image and size from url after modal rapid add to cart is closed
-        const nextSearchParams = new URLSearchParams(searchParams.toString())
-        nextSearchParams.delete('image')
-        nextSearchParams.delete('size')
-        router.push(`${pathname}?${nextSearchParams}`, {
-            scroll: false,
-        })
-    }, [modalRapidAddToCart])
-
-    return (
-        <>
-            {/* modal rapid add to cart - mobile */}
-            <AnimatePresence>
-                {modalRapidAddToCart && (
-                    <ModalCenter closeModal={setModalRapidAddToCart}>
-                        <div className={`
-                            w-full flex flex-col lg:flex-row gap-20 lg:gap-10
-                        `}>
-                            <Suspense fallback={null}>
-                                <Gallery
-                                    images={item.images.map((image: Image) => ({
-                                        src: image.url,
-                                        altText: image.altText
-                                    }))}
-                                    modalAddToCart={true}
-                                />
-                            </Suspense>
-
-                            <Suspense fallback={null}>
-                                <ProductDescription product={item} reviews={[]} reviewsData={null} showAccordion={false} modalAddToCart={true} closeModalOnAddToCart={() => setModalRapidAddToCart(false)} />
-                            </Suspense>
-                        </div>
-                    </ModalCenter>
-                )}
-            </AnimatePresence>
-        
-            <Link 
-                href={`/products/${item?.handle}`}
-                className="relative w-full lg:w-1/2 flex flex-col gap-6 cursor-pointer group"
-                onMouseEnter={() => setIsHovered(true)}
-                onMouseLeave={() => setIsHovered(false)}
-            >
-                {/* black description visible on hover */}
-                <AnimatePresence>
-                    {isHovered && (
-                        <motion.div 
-                            className="hidden lg:block absolute top-5 right-5 left-5 p-5 bg-white/50 backdrop-blur-[28px] border border-black z-10 font"
-                            initial={{ opacity: 0, y: 8 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            exit={{ opacity: 0, y: 8 }}
-                            transition={{ duration: 0.2, ease: 'easeOut' }}
-                        >
-                            {item?.description.trim()}
-                        </motion.div>
-                    )}
-                </AnimatePresence>
-
-                {/* black description visible on click icon - mobile */}
-                <AnimatePresence>
-                    {infoVisibleMobile && (
-                        <motion.div 
-                            className="lg:hidden absolute top-5 right-5 left-5 p-5 bg-white/50 backdrop-blur-[28px] border border-black z-10 font"
-                            initial={{ opacity: 0, y: 8 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            exit={{ opacity: 0, y: 8 }}
-                            transition={{ duration: 0.2, ease: 'easeOut' }}
-                        >
-                            {item?.description.trim()}
-                        </motion.div>
-                    )}
-                </AnimatePresence>
-
-                <div className="relative">
-                    <div className="flex items-center justify-center py-5 bg-gradient-to-b from-gray-100 to-gray-100/0 group-hover:ring-1 group-hover:ring-black">
-                        {item?.images[0] ? (
-                            <img 
-                                src={item?.images[0]?.url}
-                                alt={item?.images[0]?.altText}
-                                className={`
-                                    "min-h-[400px] max-h-[400px] w-auto 
-                                    ${item?.images[1] ? 'group-hover:opacity-0 group-hover:h-0' : ''}
-                                `}
-                            />
-                        ) : (
-                            <div className="min-h-[400px] max-h-[400px] w-auto flex items-center justify-center text-center opacity-50">
-                                <p>
-                                    Foto non disponibile
-                                </p>
-                            </div>
-                        )}
-
-                        {item?.images[1] && (
-                            <img 
-                                src={item?.images[1]?.url}
-                                alt={item?.images[1]?.altText}
-                                className="w-auto h-0 opacity-0 group-hover:opacity-100 group-hover:min-h-[400px] max-h-[400px]"
-                            />
-                        )}
-                    </div>
-
-                    {/* button product info mobile */}
-                    <button 
-                        className="absolute lg:hidden bottom-5 right-5 rounded-full hover:bg-gray-100 text-black h-12 w-12 flex items-center justify-center"
-                        onClick={(e) => {
-                            e.preventDefault()
-                            setInfoVisibleMobile(!infoVisibleMobile)
-                        }}
-                    >
-                        <svg width="24" height="24" fill="none" viewBox="0 0 24 24">
-                            <path stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 13V15"></path>
-                            <circle cx="12" cy="9" r="1" fill="currentColor"></circle>
-                            <circle cx="12" cy="12" r="7.25" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5"></circle>
-                        </svg>
-                    </button>
-
-                    {/* button add to cart */}
-                    <button
-                        className="absolute bottom-[68px] lg:bottom-5 right-5 rounded-full hover:bg-gray-100 text-black h-12 w-12 flex items-center justify-center"
-                        onClick={(e) => {
-                            e.preventDefault()
-                            setModalRapidAddToCart(true)
-                        }}
-                    >
-                        <img 
-                            src="/img/icon/cart.svg"
-                            alt=""
-                            className="w-5 h-auto"
-                        />
-                    </button>
-                </div>
-
-                <div className="flex flex-col gap-4">
-                    <p> {item?.title} </p>
-                    <div className="opacity-50 -mt-1.5"> 
-                        {item?.collections.edges?.map((edge, index) => (
-                            <p 
-                                key={'product-collection-'+index}
-                                className="inline"
-                            >
-                                {edge?.node?.title}
-                                {index < item?.collections.edges.length - 1 && <>,&nbsp;&nbsp;</>}
-                            </p>
-                        ) )}
-                    </div>
-                    {/* <p className="font-mono font-normal"> 
-                        {Number(item?.priceRange?.minVariantPrice?.amount).toFixed(0)} 
-                        {item?.priceRange?.minVariantPrice?.currencyCode == 'EUR' ? '€' : ''} 
-                    </p> */}
-                    {item.variants[0]?.compareAtPrice?.amount != undefined ? (
-                        <div className="flex items-center gap-2.5">
-                        <Price
-                            amount={compareAtPrice.amount}
-                            currencyCode={compareAtPrice.currencyCode}
-                            className="line-through"
-                        />
-                        <Price
-                            amount={rightPrice.amount}
-                            currencyCode={rightPrice.currencyCode}
-                            className="text-red-500"
-                        />
-                        </div>
-                    ) : (
-                        <Price
-                            amount={rightPrice.amount}
-                            currencyCode={rightPrice.currencyCode}
-                        />
-                    )}
-                </div>
-            </Link>
-        </>
-    )
+  return (
+    <article className="relative min-w-0">
+      <Link
+        href={`/products/${item.handle}`}
+        className="group flex h-full flex-col items-start"
+        prefetch={false}
+        onPointerEnter={(event) => {
+          if (event.pointerType === 'mouse') setPreview(true);
+        }}
+      >
+        <div className="relative mb-4 aspect-square w-full overflow-hidden bg-gradient-to-br from-[#f7fbfd] to-[#e9f3f8]">
+          {image ? (
+            <Image
+              src={image.url}
+              loader={productImageLoader(image.url)}
+              alt={image.altText || item.title}
+              fill
+              sizes="(min-width: 1024px) 23vw, 46vw"
+              className="object-contain mix-blend-multiply"
+            />
+          ) : (
+            <span className="grid h-full place-items-center text-13 text-slateblue">
+              Foto non disponibile
+            </span>
+          )}
+          {preview && alternate && (
+            <Image
+              src={alternate.url}
+              loader={productImageLoader(alternate.url)}
+              alt=""
+              fill
+              sizes="(min-width: 1024px) 23vw, 46vw"
+              className="bg-[#f3f8fa] object-contain opacity-0 transition-opacity group-hover:opacity-100"
+            />
+          )}
+          {!item.availableForSale && (
+            <span className="absolute left-3 top-3 bg-white px-2 py-1 text-12 font-semibold">
+              Esaurito
+            </span>
+          )}
+        </div>
+        {step ? (
+          <p className="mb-1.5 text-12 font-bold text-ocean sm:text-[14px]">{step}</p>
+        ) : collections ? (
+          <p className="mb-1.5 line-clamp-1 text-12 text-slateblue">{collections}</p>
+        ) : null}
+        <h3 className="mb-3 text-[14px] font-semibold leading-snug tracking-[-0.015em] group-hover:text-ocean sm:text-17">
+          {displayTitle ?? item.title}
+        </h3>
+        <div className="mt-auto flex flex-wrap items-baseline gap-2 text-[14px] font-medium">
+          {Number(item.priceRange.maxVariantPrice.amount) > Number(price.amount) && <span>Da</span>}
+          {hasDiscount && <Price {...compareAtPrice} className="text-slateblue line-through" />}
+          <Price {...price} className={hasDiscount ? 'text-ocean' : undefined} />
+        </div>
+      </Link>
+      <div className="pointer-events-none absolute inset-x-0 top-0 flex aspect-square items-end justify-end p-2 sm:p-4">
+        <button
+          type="button"
+          className="pointer-events-auto grid h-10 w-10 place-items-center rounded-full border border-line bg-white transition-colors hover:bg-ink hover:text-white sm:h-11 sm:w-11"
+          aria-label={`Acquisto rapido di ${item.title}`}
+          aria-haspopup="dialog"
+          onClick={() => setOpen(true)}
+        >
+          <PlusIcon className="h-5 w-5" />
+        </button>
+      </div>
+      {isOpen && <QuickShop item={item} onClose={() => setOpen(false)} />}
+    </article>
+  );
 }

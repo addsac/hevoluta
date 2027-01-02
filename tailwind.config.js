@@ -5,24 +5,27 @@ module.exports = {
   content: ['./app/**/*.{js,ts,jsx,tsx}', './components/**/*.{js,ts,jsx,tsx}'],
   theme: {
     fontSize: {
-      12: "12px",
-      13: "13px",
-      15: "15px",
-      17: "17px",
-      19: "19px",
-      20: "20px",
-      26: "26px",
-      32: "32px",
-      32: "32px",
-      48: "48px",
-      70: "70px",
+      12: '12px',
+      13: '13px',
+      15: '15px',
+      17: '17px',
+      19: '19px',
+      20: '20px',
+      26: '26px',
+      32: '32px',
+      48: '48px',
+      70: '70px'
     },
     extend: {
+      colors: {
+        ink: '#162f40',
+        ocean: '#006f9e',
+        mist: '#eef7fb',
+        line: '#d9e6ec',
+        slateblue: '#486171'
+      },
       fontFamily: {
-        sans: ['var(--font-geist-sans)'],
-        mono: ['var(--font-geist-mono)'],
-        'tiempos-normal': ['var(--font-tiempos-normal)'],
-        'tiempos-italic': ['var(--font-tiempos-italic)'],
+        sans: ['var(--font-manrope)', 'Arial', 'sans-serif']
       },
       keyframes: {
         fadeIn: {
