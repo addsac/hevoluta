@@ -56,13 +56,14 @@ test('product photos and formats update locally and preserve shareable links', a
   };
   page.on('request', track);
 
+  // Hold the first request for photo 3 too, so it cannot load before the preview check.
+  holdPhotos = true;
   await button('Foto successiva').click();
   assert.equal(await photo(3).getAttribute('aria-pressed'), 'true');
   await button('Foto precedente').click();
   assert.equal(await photo(2).getAttribute('aria-pressed'), 'true');
 
   // Change photos rapidly with the larger files still in flight.
-  holdPhotos = true;
   const times = [];
   for (const n of [3, 1, 2, 1, 3]) {
     const ms = await photo(n).evaluate((element) => {

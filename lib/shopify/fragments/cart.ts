@@ -1,4 +1,4 @@
-import productFragment from './product';
+import imageFragment from './image';
 
 const cartFragment = /* GraphQL */ `
   fragment cart on Cart {
@@ -37,8 +37,17 @@ const cartFragment = /* GraphQL */ `
                 name
                 value
               }
+              compareAtPrice {
+                amount
+                currencyCode
+              }
               product {
-                ...product
+                id
+                title
+                handle
+                featuredImage {
+                  ...image
+                }
               }
             }
           }
@@ -47,7 +56,7 @@ const cartFragment = /* GraphQL */ `
     }
     totalQuantity
   }
-  ${productFragment}
+  ${imageFragment}
 `;
 
 export default cartFragment;

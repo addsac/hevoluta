@@ -5,79 +5,55 @@ import { addToCart, createCart, getCart, removeFromCart, updateCart } from 'lib/
 import { revalidateTag } from 'next/cache';
 import { cookies } from 'next/headers';
 
-export async function addItem(prevState: any, selectedVariantId: string | undefined) {
-  let cartId = cookies().get('cartId')?.value;
-  let cart;
+const missingCart = 'Il carrello non è più disponibile. Ricarica la pagina.';
+const failedUpdate = 'Impossibile aggiornare il carrello. Riprova tra poco.';
 
-  if (cartId) {
-    cart = await getCart(cartId);
-  }
-
-  if (!cartId || !cart) {
-    cart = await createCart();
-    cartId = cart.id;
-    cookies().set('cartId', cartId);
-  }
-
-  if (!selectedVariantId) {
-    return 'Missing product variant ID';
-  }
-
+export async function addItem(prevState: string | null, selectedVariantId: string | undefined) {
+  if (!selectedVariantId) return 'Seleziona un formato.';
   try {
-    await addToCart(cartId, [{ merchandiseId: selectedVariantId, quantity: 1 }]);
+    const cartId = cookies().get('cartId')?.value;
+    let cart = cartId ? await getCart(cartId) : undefined;
+    if (!cart) {
+      cart = await createCart();
+      cookies().set('cartId', cart.id);
+    }
+
+    const result = await addToCart(cart.id, [{ merchandiseId: selectedVariantId, quantity: 1 }]);
     revalidateTag(TAGS.cart);
-  } catch (e) {
-    return 'Error adding item to cart';
+    if (result.totalQuantity <= cart.totalQuantity) {
+      return 'Non è stato possibile aggiungere il prodotto. Verifica la disponibilità.';
+    }
+  } catch {
+    return failedUpdate;
   }
 }
 
-export async function removeItem(prevState: any, lineId: string) {
+export async function removeItem(prevState: string | null, lineId: string) {
   const cartId = cookies().get('cartId')?.value;
-
-  if (!cartId) {
-    return 'Missing cart ID';
-  }
-
+  if (!cartId) return missingCart;
   try {
-    await removeFromCart(cartId, [lineId]);
+    const result = await removeFromCart(cartId, [lineId]);
     revalidateTag(TAGS.cart);
-  } catch (e) {
-    return 'Error removing item from cart';
+    if (result.lines.some((line) => line.id === lineId)) return failedUpdate;
+  } catch {
+    return failedUpdate;
   }
 }
 
 export async function updateItemQuantity(
-  prevState: any,
-  payload: {
-    lineId: string;
-    variantId: string;
-    quantity: number;
-  }
+  prevState: string | null,
+  { lineId, variantId, quantity }: { lineId: string; variantId: string; quantity: number }
 ) {
+  if (quantity === 0) return removeItem(prevState, lineId);
   const cartId = cookies().get('cartId')?.value;
-
-  if (!cartId) {
-    return 'Missing cart ID';
-  }
-
-  const { lineId, variantId, quantity } = payload;
-
+  if (!cartId) return missingCart;
   try {
-    if (quantity === 0) {
-      await removeFromCart(cartId, [lineId]);
-      revalidateTag(TAGS.cart);
-      return;
-    }
-
-    await updateCart(cartId, [
-      {
-        id: lineId,
-        merchandiseId: variantId,
-        quantity
-      }
-    ]);
+    const result = await updateCart(cartId, [{ id: lineId, merchandiseId: variantId, quantity }]);
     revalidateTag(TAGS.cart);
-  } catch (e) {
-    return 'Error updating item quantity';
+    if (result.lines.find((line) => line.id === lineId)?.quantity !== quantity) {
+      return 'La quantità richiesta non è disponibile. Controlla il carrello.';
+    }
+  } catch {
+    return failedUpdate;
   }
 }

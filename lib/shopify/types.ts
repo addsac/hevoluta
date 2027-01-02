@@ -35,7 +35,8 @@ export type CartItem = {
       name: string;
       value: string;
     }[];
-    product: Product;
+    compareAtPrice: Money | null;
+    product: Pick<Product, 'id' | 'title' | 'handle'> & { featuredImage: Image | null };
   };
 };
 

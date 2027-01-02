@@ -116,6 +116,47 @@ const articles = ['Ascoltare la pelle', 'La routine del mattino', 'Il gesto dell
 
 const carts = new Map([['seeded', { 51183821947219: 2, 333: 1 }]]);
 
+// Cart queries use nodes instead of the full product fragment used by the catalogue.
+function candidate(id, overrides = {}) {
+  const { product } = catalog.get(String(id));
+  const { title, handle, availableForSale, tags, featuredImage, variants } = product;
+  return {
+    id: product.id,
+    title,
+    handle,
+    availableForSale,
+    tags,
+    featuredImage,
+    requiresSellingPlan: false,
+    variants: { nodes: variants.edges.map(({ node }) => node) },
+    ...overrides
+  };
+}
+
+function cartSuggestions(variables) {
+  const results = {};
+  for (const [key, id] of Object.entries(variables)) {
+    const index = key.slice(2);
+    const source = id.split('/').pop();
+    const complementary = [];
+    const related = [];
+    if (source !== '606') {
+      // Include a product already in the cart, sold-out and hidden options, and duplicates.
+      complementary.push(
+        candidate(source),
+        candidate(444),
+        candidate(604, { tags: ['nextjs-frontend-hidden'] }),
+        candidate(333),
+        candidate(56066683994451)
+      );
+      related.push(candidate(333), candidate(555), candidate(source === '333' ? 603 : 601));
+    }
+    results[`complementary${index}`] = complementary;
+    results[`related${index}`] = related;
+  }
+  return results;
+}
+
 function getCart(id) {
   if (!carts.has(id)) return null;
   let totalQuantity = 0;
@@ -208,6 +249,23 @@ function graphql({ query, variables = {} }) {
       return { product: products.find((p) => p.handle === variables.handle) ?? null };
     case 'getProductRecommendations':
       return { productRecommendations: productCards.filter((p) => p.id !== variables.productId) };
+    case 'CartRecommendationSources': {
+      const cart = getCart(variables.cartId);
+      if (!cart) return { cart: null };
+      return {
+        cart: {
+          cost: { totalAmount: { currencyCode: cart.cost.totalAmount.currencyCode } },
+          lines: {
+            nodes: cart.lines.edges.map(({ node }) => ({
+              merchandise: { product: { id: node.merchandise.product.id } }
+            })),
+            pageInfo: cart.lines.pageInfo
+          }
+        }
+      };
+    }
+    case 'CartRecommendations':
+      return cartSuggestions(variables);
     case 'RoutineVariants':
       return {
         nodes: variables.ids.map((id) => [...catalog.values()].find((v) => v.id === id) ?? null)

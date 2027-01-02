@@ -36,5 +36,6 @@ export const HOME_PRODUCT_HANDLES = {
   oil: 'olio-viso-struccante',
   nightCream: 'hevoluta-viso-notte-radioso-risveglio'
 } as const;
+export const FREE_SHIPPING_THRESHOLD_EUR = 65;
 export const DEFAULT_OPTION = 'Default Title';
 export const SHOPIFY_GRAPHQL_API_ENDPOINT = '/api/2023-01/graphql.json';
